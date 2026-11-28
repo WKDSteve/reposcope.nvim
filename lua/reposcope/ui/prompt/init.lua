@@ -1,4 +1,4 @@
----@module 'reposcope.ui.prompt.init'
+---@module 'reposcope.ui.prompt'
 ---@brief Entry point to open the dynamic prompt layout.
 ---@description
 --- This module initializes the full prompt UI. It creates buffers, calculates layout,

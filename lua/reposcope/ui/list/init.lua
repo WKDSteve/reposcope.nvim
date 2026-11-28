@@ -1,4 +1,4 @@
----@module 'reposcope.ui.list.init'
+---@module 'reposcope.ui.list'
 ---@brief Entry point for initializing and restoring the repository list UI
 ---@description
 --- This module acts as the orchestration layer for the repository list UI.

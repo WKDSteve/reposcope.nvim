@@ -1,4 +1,4 @@
----@module 'reposcope.init'
+---@module 'reposcope'
 ---@brief Initializes, opens, and manages the main Reposcope UI lifecycle.
 ---@description
 --- This module serves as the main entry point for Reposcope's UI initialization.

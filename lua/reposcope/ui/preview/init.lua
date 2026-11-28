@@ -1,4 +1,4 @@
----@module 'reposcope.ui.preview.init'
+---@module 'reposcope.ui.preview'
 --- @brief Initializes the preview window and injects the startup banner
 --- @description
 ---This module sets up the preview window as part of the Reposcope UI.
