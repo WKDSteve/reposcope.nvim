@@ -1,11 +1,8 @@
 # Workflow — getting real use out of reposcope.nvim day to day
 
 Every feature here is documented on its own elsewhere (`docs/FEATURES/*.md`,
-`docs/commands.md`, `docs/authentication.md`). This is the different
-question: once search, README caching, cloning and session persistence all
-exist at once, *how do they actually combine* into something worth reaching
-for daily, rather than a one-off "find a repo, clone it, forget the plugin
-exists" tool.
+`docs/commands.md`, `docs/authentication.md`). This page shows how search,
+README caching, cloning and session persistence are used together.
 
 > Multi-repo git maintenance (a status dashboard, bulk fetch/pull/update
 > across a whole folder of clones) used to live here too, as `:Reposcope

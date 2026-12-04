@@ -1,7 +1,6 @@
 # Features
 
-Finding a plugin, reading its README and cloning it is three context switches
-out of the editor. This one covers all three.
+Search for repositories, read their README and clone them, from inside Neovim.
 
 | Area | Does |
 | --- | --- |
