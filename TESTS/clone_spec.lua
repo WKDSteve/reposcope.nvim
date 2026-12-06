@@ -19,7 +19,7 @@ return function(H)
     local url = "https://github.com/nvim-telescope/telescope.nvim.git"
     local out = "/tmp/clones/telescope.nvim"
 
-    -- The whole point of returning a table rather than a shell string: a path
+    -- The point of returning a table rather than a shell string: a path
     -- with a space needs no quoting and behaves the same on cmd.exe and sh.
     local git = github.build_command("git", url, out)
     H.eq(git[1], "git", "the default tool is git")

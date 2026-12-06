@@ -8,7 +8,7 @@
 -- (it binds the module at load time), and the things it reports on --
 -- installed binaries, the configured tool, the token, images.nvim -- are
 -- scripted. Nothing here depends on what happens to be installed on the
--- machine running the suite, which is the whole point: a health check whose
+-- machine running the suite, which is the point: a health check whose
 -- own test only passes on the author's laptop reports nothing.
 
 return function(H)

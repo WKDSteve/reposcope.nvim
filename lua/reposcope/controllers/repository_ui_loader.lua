@@ -24,7 +24,7 @@ local notify = require("reposcope.utils.debug").notify
 ---@internal
 ---Pre-caches READMEs for the top `config.readme_precache_count` results
 --- (excluding the first, which `load_ui_after_fetch` already fetches via the
---- normal selected-line path) so scrolling through them feels instant. Each
+--- normal selected-line path) so scrolling through them needs no fetch per row. Each
 --- call is independent and silent on failure — this is a background
 --- optimization, not a user-facing action.
 ---@return nil

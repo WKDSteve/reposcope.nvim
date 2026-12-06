@@ -333,7 +333,7 @@ re-fetched, no matter how old the cache entry is.
 
 `readme_precache_count` (default 5, see |reposcope-config|) pre-caches the
 top N search results' READMEs in the background right after a search, so
-scrolling through them feels instant instead of triggering a fetch per row.
+scrolling through them shows each README without a fetch per row.
 Set to 0 to disable.
 
 ==============================================================================
