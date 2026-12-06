@@ -157,7 +157,7 @@ function M.check()
     if remote.enabled then
       -- The download cap lives in images.nvim, not here: the transfer happens
       -- inside `images.remote.fetch`, which reads its own config. Reporting
-      -- the effective value is the only honest thing this check can do about
+      -- the effective value is the only accurate thing this check can do about
       -- size — a cap applied on this side would refuse to draw bytes that
       -- have already been paid for.
       local mb = (remote.max_bytes or (20 * 1024 * 1024)) / 1024 / 1024

@@ -6,7 +6,7 @@
 -- that is already in the cache, so every repository without an image is
 -- answered here, for free, with no request. Everything downstream of it
 -- (`M.show`) is a network call and a terminal draw, neither of which a
--- headless spec can honestly exercise.
+-- headless spec can exercise.
 --
 -- The fixtures are shortened real-world shapes, not invented ones: the badge
 -- block is what a plugin README opens with, and "badge first, screenshot
