@@ -1,7 +1,7 @@
 # Cache
 
 README caching: what is stored, where, how it is kept fresh, and how it is
-warmed ahead of time so browsing feels instant.
+warmed ahead of time so browsing does not wait for the network.
 
 ## File-based README cache
 
@@ -26,7 +26,7 @@ Three related mechanisms around the README cache:
   (it read the whole cache on every start); the first navigation to a
   file-cached repo costs one small file read instead.
 - **Background pre-caching** fetches READMEs for the top N search results
-  right after a search completes, so scrolling into them feels instant.
+  right after a search completes, so scrolling into them does not wait for a fetch.
 
 - **Module:** `cache/readme_cache.lua` (`M.has_fresh`, `M.set_updated_at`,
   `M.get_cached_updated_at`, `M.warm_ram_from_file_cache`),

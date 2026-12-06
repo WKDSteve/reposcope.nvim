@@ -6,7 +6,7 @@ Search for repositories, read their README and clone them, from inside Neovim.
 | --- | --- |
 | **Search** | Across GitHub, GitLab and Codeberg, in a modular Telescope-inspired interface, with the selected repository's README rendered in the preview as you move |
 | **Clone** | Straight from the result list into your clone directory |
-| **The cache** | READMEs are cached and precached, which is what makes moving through results feel instant and what the hover integration reads from |
+| **The cache** | READMEs are cached and precached, which is what lets you move through results without waiting and what the hover integration reads from |
 | **Narrowing** | Filter and sort the current results, save favorites with an offline README snapshot, and track your most-frequent queries |
 | **Sessions** | The last search, filter and sort mode restored across restarts |
 

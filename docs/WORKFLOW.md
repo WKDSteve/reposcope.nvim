@@ -50,7 +50,7 @@ and they matter for expectations, not just performance:
 - **Background pre-caching** (`readme_precache_count`, default `5`): right
   after a search completes, the top N results' READMEs are fetched in the
   background regardless of whether you ever scroll to them. Combined with
-  debouncing, this means the first few rows of any search feel instant even
+  debouncing, this means the first few rows of any search show without a wait even
   on a fresh session, while rows further down still pay a real fetch on
   first visit. Set `readme_precache_count = 0` to disable this if you're on
   a metered connection or want to minimize API calls.
