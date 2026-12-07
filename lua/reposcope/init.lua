@@ -48,7 +48,18 @@ require("reposcope.bindings.usrcmds")
 --- This function should be called once during plugin setup.
 ---@param opts PartialConfigOptions Optional configuration options to override defaults
 function M.setup(opts)
+  local provider_before = config.get_option("provider")
   config.setup(opts or {})
+
+  -- Results belong to the provider that answered them: after a switch the next
+  -- open would otherwise redraw the old provider's list (section 8 of the
+  -- manual checklist) and a relevance sort could restore it.
+  if config.get_option("provider") ~= provider_before then
+    local repo_cache = require("reposcope.cache.repository_cache")
+    repo_cache.clear()
+    repo_cache.clear_relevance_result()
+    ui_state.list.last_selected_line = nil
+  end
   -- The request tool is resolved by the first request (checks.ensure_request_tool,
   -- called from the HTTP client): a PATH probe costs about 14 ms on Windows and
   -- no request has been made yet.

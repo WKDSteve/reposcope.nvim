@@ -70,6 +70,36 @@ function _G.readme_of(owner, repo)
   return ("# %s\n\nREADME of %s/%s from the fake host.\n"):format(repo, owner, repo)
 end
 
+---Fixture: what the fake GitLab project search answers (GitLab's flat array shape, other names than on GitHub).
+---@type table[]
+_G.gitlab_fixture = {
+  { group = "gl-group", path = "gl-lantern", desc = "A lamp hosted on GitLab", stars = 40 },
+  { group = "gl-group", path = "gl-ember", desc = "Glows after the fire", stars = 7 },
+}
+
+---How the fake GitLab host answers a search: "ok" (the fixture) or "unauthorized" (what a token-less request that
+---GitLab refuses looks like to the request tool: no body, an error).
+_G.gitlab_answer = "ok"
+
+---The GitLab search answer for the fixture.
+---@return string
+local function gitlab_body()
+  local items = {}
+  for i, p in ipairs(_G.gitlab_fixture) do
+    items[i] = {
+      path = p.path,
+      description = p.desc,
+      namespace = { path = p.group },
+      http_url_to_repo = "https://gitlab.com/" .. p.group .. "/" .. p.path .. ".git",
+      web_url = "https://gitlab.com/" .. p.group .. "/" .. p.path,
+      default_branch = "main",
+      star_count = p.stars,
+      last_activity_at = "2026-01-01T00:00:00Z",
+    }
+  end
+  return vim.json.encode(items)
+end
+
 ---The fake request: answers asynchronously, like a spawned process.
 ---@param method string
 ---@param url string
@@ -77,6 +107,14 @@ end
 local function fake_request(method, url, callback)
   _G.requests[#_G.requests + 1] = url
   vim.defer_fn(function()
+    if method == "GET" and url:find("^https://gitlab%.com/api/v4/projects%?search=") then
+      if _G.gitlab_answer == "unauthorized" then
+        callback(nil, "fake host: 401 Unauthorized for " .. url)
+      else
+        callback(gitlab_body())
+      end
+      return
+    end
     if method == "GET" and url:find("/search/repositories?q=", 1, true) then
       callback(search_body())
       return
