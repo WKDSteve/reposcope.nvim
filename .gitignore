@@ -162,3 +162,6 @@ docs/map/
 # spec. A run interrupted halfway would otherwise leave one behind, ready to
 # be staged by accident.
 TESTS/.fixture-*/
+
+# Agent worktrees (marksman reads only .gitignore)
+.claude/worktrees/
