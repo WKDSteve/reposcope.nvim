@@ -156,8 +156,11 @@ settings it argues for.
 ==============================================================================
 COMMANDS                                                  *reposcope-commands*
 
-All functionality lives under one command: `:Reposcope <subcommand> [args]`.
-The following subcommands are available:
+                                                                  *:Reposcope*
+:Reposcope {subcommand} [args]
+
+All functionality lives under this one command; `:Reposcope start` opens the
+search UI. The following subcommands are available:
 
 | Command                       | Description                                  |
 |-------------------------------|----------------------------------------------|
