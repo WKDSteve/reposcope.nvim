@@ -168,4 +168,47 @@ return function(H)
     prompt_config.set_fields(saved_fields)
     if not ok then error(err, 0) end
   end
+
+  ---------------------------------------------------------------------------
+  -- A reopened prompt: typing continues the restored query
+  ---------------------------------------------------------------------------
+  do
+    local config = require("reposcope.config")
+    local ui_state = require("reposcope.state.ui.ui_state")
+    local prompt_state = require("reposcope.state.ui.prompt_state")
+    local prompt_config = require("reposcope.ui.prompt.prompt_config")
+    local saved_fields = vim.deepcopy(prompt_config.get_fields())
+
+    local ok, err = pcall(function()
+      config.setup({ prompt_fields = { "prefix", "keywords", "owner" } })
+      local init = require("reposcope.init")
+      prompt_state.set_field_text("keywords", "lantern")
+
+      init.open_ui()
+      local win = vim.api.nvim_get_current_win()
+      H.eq(
+        vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 1, 2, false)[1],
+        "lantern",
+        "the reopened keywords field shows the query of before"
+      )
+      -- The insert `open_ui` starts is pending until the next key: the scheduled one runs first, then a leading
+      -- cancelled `:` (a no-op; a bare <Esc> would close the UI) lets the pending insert begin, and the word is typed in.
+      vim.wait(20)
+      vim.api.nvim_feedkeys(":\27 ember\27", "xt", false)
+      H.eq(
+        vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 1, 2, false)[1],
+        "lantern ember",
+        "a new word lands behind the restored text, not in front of it"
+      )
+      vim.cmd("stopinsert")
+      init.close_ui()
+    end)
+
+    pcall(vim.cmd, "stopinsert")
+    pcall(require("reposcope.init").close_ui)
+    prompt_state.set_field_text("keywords", "")
+    ui_state.reset()
+    prompt_config.set_fields(saved_fields)
+    if not ok then error(err, 0) end
+  end
 end

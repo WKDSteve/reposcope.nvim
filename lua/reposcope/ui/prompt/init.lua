@@ -26,7 +26,8 @@ function M.initialize()
   prompt_manager_open_windows()
   prompt_setup_autocmds()
 
-  vim.schedule(function() vim.cmd("startinsert") end)
+  -- `startinsert!`: at the end of the input line, behind a restored query (see `focus_first_input`)
+  vim.schedule(function() vim.cmd("startinsert!") end)
 end
 
 return M

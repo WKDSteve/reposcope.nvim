@@ -42,7 +42,12 @@ function M.focus_first_input()
       if config.focusable then
         nvim_set_current_win(win)
         M.set_current_index(i)
-        vim.cmd("startinsert")
+        -- Behind the text a reopened prompt restores, so typing continues it rather than landing in front of it:
+        -- the input line is line 2, and `startinsert!` appends (like `A`) where a plain `startinsert` would insert
+        -- before the cursor, i.e. at column 0 of a freshly opened window.
+        local line = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 1, 2, false)[1]
+        if line then pcall(nvim_win_set_cursor, win, { 2, #line }) end
+        vim.cmd("startinsert!")
         return
       end
     end
