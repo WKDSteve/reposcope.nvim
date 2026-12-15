@@ -138,6 +138,12 @@ local function validate_option_types(clean)
       clean[key] = nil
     end
   end
+  -- The one layout the UI builds. Anything else -- the alias once named "horizontal", "vertical" and "float",
+  -- which no code ever drew -- is reported here, at setup(), and the default applies.
+  if type(clean.layout) == "string" and clean.layout ~= "default" then
+    wrong[#wrong + 1] = ('layout (only "default" is implemented, got %q)'):format(clean.layout)
+    clean.layout = nil
+  end
   if #wrong > 0 then
     table.sort(wrong)
     require("reposcope.utils.debug").notify(

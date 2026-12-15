@@ -73,6 +73,27 @@ return function(H)
   H.eq(config.options.results_limit, DEFAULTS.results_limit, "a wrong-typed option falls back to its default")
   config.setup({})
 
+  -- A layout the UI does not build is reported at setup() and the default applies.
+  do
+    local debug = require("reposcope.utils.debug")
+    local real_notify, said = debug.notify, {}
+    debug.notify = function(msg) said[#said + 1] = msg end
+    local ok_layout, err_layout = pcall(function()
+      config.setup({ layout = "float" })
+      H.eq(config.options.layout, "default", "an unknown layout falls back to the default")
+      H.ok(
+        said[1] and said[1]:find('layout (only "default" is implemented, got "float")', 1, true),
+        "and setup() names it: " .. tostring(said[1])
+      )
+      said = {}
+      config.setup({ layout = "default" })
+      H.eq(#said, 0, "the default layout is not reported")
+    end)
+    debug.notify = real_notify
+    config.setup({})
+    if not ok_layout then error(err_layout, 0) end
+  end
+
   -- The options share no table with the defaults ------------------------------
   -- A write into a section the user never overrode must not reach the defaults
   -- the next setup() starts from.

@@ -71,12 +71,9 @@
 ---| "help"
 ---| "toggle_favorite"
 
+--- The UI layout. Only `"default"` is built; `setup()` reports any other value and keeps the default.
 ---@alias LayoutType
 ---| "default"
----| "horizontal"
----| "vertical"
----| "float"
----| ""
 
 ---@alias Reposcope.Buffer integer|nil
 ---@alias Reposcope.Window integer|nil
