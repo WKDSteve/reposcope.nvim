@@ -77,9 +77,9 @@ The user's real `stdpath("cache")` is never touched.
 
 ## The specs
 
-Run order (the list in `run.lua`, which testing.nvim reads for the order and the
-sentinel but never executes) goes smallest layer first, so a failure points at the
-lowest thing that broke.
+The tables below group the specs by layer, smallest first, so a failure can be read
+against the lowest thing that broke. They run in discovery order (sorted by path),
+each file in its own nvim (`isolated = "file"`).
 
 ### Leaf utilities
 
@@ -249,12 +249,10 @@ the `<C-p>` image) stays in the checklist.
 
 ## Adding a spec
 
-Write `TESTS/<name>_spec.lua` returning `function(H) ... end`, then list it in
-`run.lua` at the layer it belongs to (a spec missing there still runs, last,
-with a note). Every spec file runs in its own nvim (`isolated = "file"`), so the
-order does not change a result under testing.nvim; it only matters when the
-specs share one nvim (the standalone loop of `run.lua`, or `--isolated none`;
-see `run.lua`). `H` is the harness:
+Write `TESTS/<name>_spec.lua` returning `function(H) ... end` and add it to the
+table of its layer above; testing.nvim discovers it by its suffix. Every spec file
+runs in its own nvim (`isolated = "file"`), so no spec may rely on another having
+run first. `H` is the harness:
 
 - assertions: `eq`, `ok`, `falsy`, `contains`, `excludes`, `has`, `lacks`
   (`has`/`lacks` are for list membership, e.g. argv tables)
