@@ -56,13 +56,18 @@ return {
         and _G.asked("api.github.com/search") == 1]],
       note = "the second search went to GitLab, the GitHub search stayed the one of before",
     },
-    { lua = [[_G.gitlab_answer = "unauthorized"]], note = "GitLab now refuses (no token)" },
+    {
+      -- a tall cmdline: the refused search (and any follow-up request it starts) reports with no hit-enter prompt,
+      -- however many messages there are and whenever they arrive
+      lua = [[_G.gitlab_answer = "unauthorized"
+        vim.o.cmdheight = 8]],
+      note = "GitLab now refuses (no token)",
+    },
     { input = "<End><BS><BS><BS><BS><BS>" },
     { wait = [[_G.field("keywords") == ""]] },
     { input = "refused" },
     { wait = [[_G.typed("keywords", "refused")]] },
     { input = "<CR>" },
-    { prompt = "hit-enter", note = "the error message ends in a hit-enter prompt" },
     { input = "<CR>" },
     {
       wait = [[_G.noted("No response from GitLab API") and _G.noted("401")]],
