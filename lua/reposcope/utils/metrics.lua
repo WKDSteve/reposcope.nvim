@@ -337,7 +337,7 @@ function M.check_rate_limit()
 
   if token and token ~= "" then headers["Authorization"] = "Bearer " .. token end
 
-  api_request("GET", "https://api.github.com/rate_limit", function(response, err)
+  api_request("GET", require("reposcope.providers.urls").api("github") .. "/rate_limit", function(response, err)
     if err or not response then
       vim.schedule(function() notify("[Reposcope] Failed to fetch GitHub rate limit.", 4) end)
       return

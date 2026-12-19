@@ -18,8 +18,9 @@ function M.get_urls(owner, repo, branch)
   assert(type(repo) == "string" and repo ~= "", "Invalid repository name")
   branch = branch or "main"
 
-  local raw_url = "https://codeberg.org/" .. owner .. "/" .. repo .. "/raw/branch/" .. branch .. "/README.md"
-  local api_url = "https://codeberg.org/api/v1/repos/" .. owner .. "/" .. repo .. "/contents/README.md?ref=" .. branch
+  local hosts = require("reposcope.providers.urls").hosts("codeberg")
+  local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/raw/branch/" .. branch .. "/README.md"
+  local api_url = hosts.api .. "/repos/" .. owner .. "/" .. repo .. "/contents/README.md?ref=" .. branch
 
   return {
     raw = raw_url,

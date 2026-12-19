@@ -21,8 +21,10 @@ function M.get_urls(owner, repo, branch)
   assert(type(repo) == "string" and repo ~= "", "Invalid repository name")
   branch = branch or "main"
 
-  local raw_url = "https://gitlab.com/" .. owner .. "/" .. repo .. "/-/raw/" .. branch .. "/README.md"
-  local api_url = "https://gitlab.com/api/v4/projects/"
+  local hosts = require("reposcope.providers.urls").hosts("gitlab")
+  local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/-/raw/" .. branch .. "/README.md"
+  local api_url = hosts.api
+    .. "/projects/"
     .. urlencode(owner .. "/" .. repo)
     .. "/repository/files/README.md?ref="
     .. urlencode(branch)

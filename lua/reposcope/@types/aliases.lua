@@ -19,6 +19,7 @@
 ---| "github_token"
 ---| "gitlab_token"
 ---| "codeberg_token"
+---| "providers"
 ---| "results_limit"
 ---| "layout"
 ---| "clone"

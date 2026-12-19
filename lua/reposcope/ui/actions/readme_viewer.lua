@@ -49,7 +49,7 @@ end
 ---@param repo table The repository table (must contain `.owner.login` and `.name`)
 ---@return nil
 local function _open_in_browser(repo)
-  local url = "https://github.com/" .. repo.owner.login .. "/" .. repo.name
+  local url = require("reposcope.providers.urls").html("github") .. "/" .. repo.owner.login .. "/" .. repo.name
   os_open_url(url)
   notify("[reposcope] Opened in browser: " .. url, 2)
 end

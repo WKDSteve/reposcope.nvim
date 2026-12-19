@@ -19,14 +19,14 @@ local notify = require("reposcope.utils.debug").notify
 local urlencode = require("reposcope.utils.encoding").urlencode
 
 -- Constants
-local GITHUB_API_SEARCH_URL = "https://api.github.com/search/repositories?q=%s"
+local GITHUB_API_SEARCH_PATH = "/search/repositories?q=%s"
 
 ---Builds the full GitHub API URL from a query
 ---@param query string
 ---@return string
 function M.build_url(query)
   local encoded_query = urlencode(query or "")
-  return string.format(GITHUB_API_SEARCH_URL, encoded_query)
+  return require("reposcope.providers.urls").api("github") .. string.format(GITHUB_API_SEARCH_PATH, encoded_query)
 end
 
 --- Fetches repositories from GitHub API and updates the repository cache

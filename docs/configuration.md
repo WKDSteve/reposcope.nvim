@@ -61,6 +61,7 @@ typed as `ConfigOptions` in
 | `github_token` | `string` | `$GITHUB_TOKEN` or `""` | GitHub personal access token; raises the API rate limit and is required for the `gh` backend |
 | `gitlab_token` | `string` | `$GITLAB_TOKEN` or `""` | GitLab personal access token, used when `provider = "gitlab"` |
 | `codeberg_token` | `string` | `$CODEBERG_TOKEN` or `""` | Codeberg personal access token, used when `provider = "codeberg"` |
+| `providers` | `table` | `{ github = { base_url = "" }, gitlab = {...}, codeberg = {...} }` | Per provider, `base_url` moves search, README, clone archive and browser URLs to another host (GitHub Enterprise, self-hosted GitLab/Forgejo, a local fake server); `""` keeps the public host. The environment variable `REPOSCOPE_<PROVIDER>_BASE_URL` (e.g. `REPOSCOPE_GITLAB_BASE_URL`) does the same when the option is empty. The `gh` request tool always talks to `GH_HOST`, not to this |
 | `results_limit` | `number` | `25` | Maximum number of search results requested per query |
 | `hover` | `boolean` | `true` | Register a [hover.nvim](https://github.com/WKDSteve/hover.nvim) source so `owner/repo` under the cursor previews that repository's cached README. An explicit `:Hover show` on an uncached `owner/repo` also fetches and caches its README (GitHub only); nothing is fetched automatically. A no-op without hover.nvim; see [hover.md](hover.md) |
 | `layout` | `string` | `"default"` | UI layout style; only `"default"` is implemented, `setup()` reports any other value and keeps the default |

@@ -168,7 +168,7 @@ local function fetch_for_request(bufnr, owner, repo)
   require("reposcope.controllers.provider_controller").prefetch_readme({
     name = repo,
     description = "",
-    html_url = "https://github.com/" .. key,
+    html_url = require("reposcope.providers.urls").html("github") .. "/" .. key,
     owner = { login = owner },
     default_branch = "HEAD",
     prefer_api = true,

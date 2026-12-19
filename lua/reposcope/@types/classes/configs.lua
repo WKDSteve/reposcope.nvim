@@ -15,6 +15,7 @@
 ---@field github_token? string Optional GitHub token for authenticated API calls
 ---@field gitlab_token? string Optional GitLab token for authenticated API calls
 ---@field codeberg_token? string Optional Codeberg token for authenticated API calls
+---@field providers table<string, {base_url: string}> Per provider ("github", "gitlab", "codeberg"): `base_url` replaces its public host ("" keeps it)
 ---@field results_limit number Maximum number of search results to show
 ---@field hover boolean Register a hover.nvim source for `owner/repo` slugs whose README is cached (a no-op without hover.nvim)
 ---@field layout LayoutType Default layout for result view
@@ -48,6 +49,7 @@
 ---@field github_token? string
 ---@field gitlab_token? string
 ---@field codeberg_token? string
+---@field providers? table<string, {base_url?: string}>
 ---@field results_limit? number
 ---@field hover? boolean
 ---@field layout? LayoutType

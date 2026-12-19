@@ -18,8 +18,8 @@ local M = {}
 ---@return ReadmeURLs
 function M.get_urls(owner, repo, branch)
   -- Case 1: full GitHub blob URL
-  if owner:match("^https://github.com/.+/blob/.+/README%.md$") then
-    local o, r, b = owner:match("github%.com/([^/]+)/([^/]+)/blob/([^/]+)/README%.md")
+  if owner:match("^https?://[^/]+/.+/blob/.+/README%.md$") then
+    local o, r, b = owner:match("^https?://[^/]+/([^/]+)/([^/]+)/blob/([^/]+)/README%.md$")
     assert(o and r and b, "Invalid GitHub blob URL")
     owner, repo, branch = o, r, b
   else
@@ -30,12 +30,13 @@ function M.get_urls(owner, repo, branch)
     assert(type(branch) == "string" and branch ~= "", "Invalid branch")
   end
 
-  local raw_url = "https://raw.githubusercontent.com/" .. owner .. "/" .. repo .. "/" .. branch .. "/README.md"
+  local hosts = require("reposcope.providers.urls").hosts("github")
+  local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/" .. branch .. "/README.md"
   -- `/readme` rather than `/contents/README.md`: it resolves whatever the
   -- repository actually calls its README (`readme.md`, `README.rst`, ...)
   -- instead of only the one spelling, and answers with the same
   -- `{content, encoding = "base64"}` shape, so `fetch_api` decodes it unchanged.
-  local api_url = "https://api.github.com/repos/" .. owner .. "/" .. repo .. "/readme?ref=" .. branch
+  local api_url = hosts.api .. "/repos/" .. owner .. "/" .. repo .. "/readme?ref=" .. branch
 
   return {
     raw = raw_url,

@@ -23,12 +23,13 @@ local ARCHIVE_TIMEOUT_S = 300
 ---@return string[]
 function M.build_command(clone_type, repo_url, output_dir, branch)
   -- owner/repo, derived from the .git clone URL
-  local owner, repo = repo_url:match("gitlab%.com/(.+)/([^/]+)%.git$")
+  local owner, repo = repo_url:match("^https?://[^/]+/(.+)/([^/]+)%.git$")
   repo = repo or repo_url:match("([^/]+)%.git$") or output_dir:match("([^/]+)$")
   if not branch or branch == "" then branch = "HEAD" end
 
   if clone_type == "curl" or clone_type == "wget" then
-    local zip_url = "https://gitlab.com/"
+    local zip_url = require("reposcope.providers.urls").html("gitlab")
+      .. "/"
       .. (owner and (owner .. "/") or "")
       .. repo
       .. "/-/archive/"
