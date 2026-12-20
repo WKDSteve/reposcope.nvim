@@ -104,4 +104,9 @@ reposcope.nvim is released under the [MIT License](https://opensource.org/licens
 - [images.nvim](https://github.com/WKDSteve/images.nvim): The README image preview of reposcope.nvim uses images.nvim (`images.config`). ([picture](assets/graphs/pair/reposcope.nvim--images.nvim.png))
 - [ui.nvim](https://github.com/WKDSteve/ui.nvim): The favorites view and the filter prompt of reposcope.nvim are built on the kit of ui.nvim (`ui.kit`). ([picture](assets/graphs/pair/reposcope.nvim--ui.nvim.png))
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim): the shared base of the plugins.
+
+**Used by**
+
+- [gitsuite.nvim](https://github.com/WKDSteve/gitsuite.nvim): An open dashboard of gitsuite.nvim takes in a repository that reposcope.nvim has just cloned (`User ReposcopeCloned`). ([picture](assets/graphs/pair/gitsuite.nvim--reposcope.nvim.png))
+- [terminal.nvim](https://github.com/WKDSteve/terminal.nvim): A repository that reposcope.nvim has just cloned joins the repository status panel of terminal.nvim (`User ReposcopeCloned`). ([picture](assets/graphs/pair/terminal.nvim--reposcope.nvim.png))
 <!-- connections:end -->
