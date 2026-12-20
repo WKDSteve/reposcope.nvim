@@ -42,7 +42,7 @@ end
 ---@param on_success? fun(): nil
 ---@param on_failure? fun(): nil
 ---@return nil
----@see reposcope.providers.codeberg.repositories.repository_manager.M.fetch, reposcope.providers.gitlab.repositories.repository_manager.M.fetch
+---@see reposcope.providers.codeberg.repositories.repository_manager, reposcope.providers.gitlab.repositories.repository_manager
 function M.fetch(query, uuid, on_success, on_failure)
   if not request_state.is_registered(uuid) then
     notify("[reposcope] Skipped fetch: UUID not registered", 3)

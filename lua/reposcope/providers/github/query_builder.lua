@@ -18,7 +18,7 @@ local FILTER_KEYS = {
 }
 
 ---Builds a search query string from prompt input
----@see reposcope.providers.codeberg.query_builder.M.build, reposcope.providers.gitlab.query_builder.M.build
+---@see reposcope.providers.codeberg.query_builder.build, reposcope.providers.gitlab.query_builder.build
 ---@param input table<string, string>
 ---@return Query
 function M.build(input)

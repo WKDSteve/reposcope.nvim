@@ -185,7 +185,7 @@ end
 ---Fetches the README for the currently selected repository
 ---@param uuid string
 ---@return nil
----@see reposcope.providers.codeberg.readme.readme_manager.M.fetch_for_selected, reposcope.providers.gitlab.readme.readme_manager.M.fetch_for_selected
+---@see reposcope.providers.codeberg.readme.readme_manager, reposcope.providers.gitlab.readme.readme_manager
 function M.fetch_for_selected(uuid)
   if not request_state.is_registered(uuid) then return end
   if request_state.is_request_active(uuid) then return end
