@@ -79,7 +79,8 @@ function M.fetch_repositories(query, on_success, on_failure, on_superseded)
       return
     end
 
-    local ok, parsed = pcall(vim.json.decode, response)
+    -- `luanil`: a JSON null becomes nil. As vim.NIL it is truthy, so `owner or {}` and the like would keep it.
+    local ok, parsed = pcall(vim.json.decode, response, { luanil = { object = true } })
     if not ok or type(parsed) ~= "table" or not parsed.data then
       notify("[reposcope] Invalid or empty Codeberg API response.", 4)
       repo_cache_clear()

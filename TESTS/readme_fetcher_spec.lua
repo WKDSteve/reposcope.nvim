@@ -206,4 +206,16 @@ return function(H)
     -- whatever spelling the repository actually uses.
     H.contains(urls.get_urls("o", "r").api, "/readme?ref=main", "the API route asks for the resolved README")
   end
+
+  -- `content` can be null, and the body a bare value.
+  for _, p in ipairs(PROVIDERS) do
+    for _, body in ipairs({ '{"content":null}', '{"content":{}}', "7", '"text"' }) do
+      with_fetcher(p.module, function(request) request.callback(body, nil) end, function(fetcher)
+        local got
+        fetcher.fetch_api("owner", "repo", "dev", function(success, _, err) got = { success = success, err = err } end)
+        H.eq(got and got.success, false, p.name .. ": no README in " .. body)
+        H.contains(got.err, "missing content", "answered through the callback, not raised")
+      end)
+    end
+  end
 end

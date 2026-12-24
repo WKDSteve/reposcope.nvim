@@ -49,9 +49,8 @@ local function _sanitize_repo(repo, index)
   end
 
   ---@type string
-  -- One row of the list per repository: a description with a line break (GitLab
-  -- allows them) made nvim_buf_set_lines refuse the whole list.
-  local desc = vim.trim((ensure_string(repo.description):gsub("%s*[\r\n]+%s*", " ")))
+  -- One row per repository: GitLab descriptions are free text with line breaks, which a buffer line cannot hold.
+  local desc = vim.trim((ensure_string(repo.description):gsub("[%s%c]+", " ")))
   if desc == "" then desc = "No description" end
 
   repo.name = name
