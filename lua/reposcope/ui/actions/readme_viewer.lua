@@ -60,19 +60,28 @@ end
 
 ---@private
 ---@internal
+--- Gives the prompt its autocmds and keymaps back, however the viewer was closed (`q`, `:close`, `:bwipeout`).
+---@return nil
+local function _on_viewer_gone()
+  ui_state.buffers.readme_viewer = nil
+  ui_state.windows.readme_viewer = nil
+  if ui_state.is_closed() then return end
+  setup_autocmds()
+  require("reposcope.bindings.keymaps").set_prompt_keymaps()
+end
+
+---@private
+---@internal
 --- Prepares and fills the README buffer with the provided Markdown content
 ---@param content string The README text to display
 ---@return integer|nil The buffer handle, or nil if creation failed
 local function _prepare_readme_buffer(content)
-  local buf = ui_state.buffers.readme_viewer
-  if not buf or not nvim_buf_is_valid(buf) then
-    buf = create_named_buffer("reposcope://readme_viewer")
-    ui_state.buffers.readme_viewer = buf
-    notify("[reposcope] Created new README buffer", 2)
-  else
-    vim.bo[buf].modifiable = true
-    notify("[reposcope] Using existing README buffer", 2)
-  end
+  -- A viewer that is still open goes first, window and all: its buffer is wiped with it, so it cannot be reused.
+  local old_win = ui_state.windows.readme_viewer
+  if old_win and nvim_win_is_valid(old_win) then nvim_win_close(old_win, true) end
+
+  local buf = create_named_buffer("reposcope://readme_viewer")
+  ui_state.buffers.readme_viewer = buf
 
   if not buf or not nvim_buf_is_valid(buf) then
     notify("[reposcope] Cannot create valid buffer for readme_viewer", 4)
@@ -87,7 +96,10 @@ local function _prepare_readme_buffer(content)
   nvim_buf_set_name(buf, "reposcope://README.md")
   vim.bo[buf].filetype = "markdown"
 
-  if pcall(require, "nvim-treesitter") then vim.cmd("TSBufEnable highlight") end
+  -- The command is gone from the main branch of nvim-treesitter.
+  if pcall(require, "nvim-treesitter") and vim.fn.exists(":TSBufEnable") == 2 then vim.cmd("TSBufEnable highlight") end
+
+  api.nvim_create_autocmd("BufWipeout", { buffer = buf, once = true, callback = _on_viewer_gone })
 
   return buf
 end
@@ -98,12 +110,6 @@ end
 ---@param buf integer The buffer handle to open in a window
 ---@return nil
 local function _open_readme_window(buf)
-  local old_win = ui_state.windows.readme_viewer
-  if old_win and nvim_win_is_valid(old_win) then
-    nvim_win_close(old_win, true)
-    notify("[reposcope] Closed existing README window", 2)
-  end
-
   local win = nvim_open_win(buf, true, {
     relative = "editor",
     width = math.floor(vim.o.columns),
@@ -158,11 +164,7 @@ end
 ---@return nil
 function M.close_viewer()
   local buf = ui_state.buffers.readme_viewer
-  if buf and nvim_buf_is_valid(buf) then nvim_buf_delete(buf, { force = true }) end
-
-  ui_state.buffers.readme_viewer = nil
-  setup_autocmds()
-  require("reposcope.bindings.keymaps").set_prompt_keymaps()
+  if buf and nvim_buf_is_valid(buf) then nvim_buf_delete(buf, { force = true }) end -- `_on_viewer_gone` does the rest
 end
 
 --- Sets viewer-specific keymaps for a given buffer (e.g., 'q' to close viewer)

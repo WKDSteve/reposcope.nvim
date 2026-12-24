@@ -176,6 +176,7 @@ return function(H)
     function(viewer, env)
       local saved_buf, saved_win = ui_state.buffers.readme_viewer, ui_state.windows.readme_viewer
       ui_state.buffers.readme_viewer, ui_state.windows.readme_viewer = nil, nil
+      ui_state.set_closed(false)
       local windows_before = #vim.api.nvim_list_wins()
 
       local ok, err = pcall(function()
@@ -206,30 +207,29 @@ return function(H)
         end
         H.ok(has_q, "`q` is bound to close the viewer")
 
-        -- BUG: opening the viewer a second time while it is still open raises
-        -- "Invalid buffer id". `_prepare_readme_buffer` reuses the existing
-        -- buffer and hands it back, and only *then* does `_open_readme_window`
-        -- close the previous window -- which, because the buffer carries
-        -- `bufhidden = "wipe"`, takes the buffer with it. The very next line
-        -- passes that now-dead handle to `nvim_open_win`.
-        --
-        -- Reachable in practice, and the route goes through the keymap defect
-        -- pinned in `bindings_spec.lua`: `_open_readme_window` calls
-        -- `unset_prompt_keymaps()` precisely so `<C-v>` cannot fire again --
-        -- and that call removes nothing, so leaving the viewer window without
-        -- closing it and pressing `<C-v>` in the prompt reaches exactly this.
-        --
-        -- The reuse branch has a second, smaller flaw visible on the way: it
-        -- restores `modifiable` but not `readonly`, so the write that follows
-        -- emits "W10: Warning: Changing a readonly file".
+        -- Pressed again while it is open (the mouse leads back to the prompt).
         local reopen_ok, reopen_err = pcall(viewer.open_viewer)
-        H.falsy(reopen_ok, "BUG: reopening the viewer while it is open raises")
-        H.contains(tostring(reopen_err), "Invalid buffer id", "BUG: the reused buffer was wiped with the old window")
-        H.falsy(vim.api.nvim_buf_is_valid(buf), "BUG: and it really is gone, not merely unreferenced")
+        H.ok(reopen_ok, "opening it again is no error: " .. tostring(reopen_err))
+        H.eq(#vim.api.nvim_list_wins(), windows_before + 1, "there is still one viewer")
+        H.eq(vim.api.nvim_get_current_buf(), ui_state.buffers.readme_viewer, "and it is the focused one")
+        H.eq(env.autocmds[#env.autocmds], "cleanup", "the prompt autocmds stay away while it is up")
 
         viewer.close_viewer()
         H.eq(ui_state.buffers.readme_viewer, nil, "closing forgets the buffer")
-        H.has(env.autocmds, "setup", "and the prompt autocmds are put back")
+        H.eq(env.autocmds[#env.autocmds], "setup", "and the prompt autocmds are put back")
+
+        -- `:close` instead of `q`: the prompt would stop tracking what is typed.
+        viewer.open_viewer()
+        vim.cmd("close")
+        H.eq(env.autocmds[#env.autocmds], "setup", "they are put back after a plain :close too")
+        H.eq(#vim.api.nvim_list_wins(), windows_before, "with no window left")
+
+        -- nvim-treesitter's main branch has no :TSBufEnable.
+        package.loaded["nvim-treesitter"] = {}
+        local ts_ok, ts_err = pcall(viewer.open_viewer)
+        package.loaded["nvim-treesitter"] = nil
+        H.ok(ts_ok, "a treesitter without its old command does not stop the viewer: " .. tostring(ts_err))
+        viewer.close_viewer()
       end)
 
       -- `bufhidden = "wipe"` means closing the window already took the buffer.
