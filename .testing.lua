@@ -48,6 +48,7 @@ return {
       "TESTS/.fixture-query_stats",
       "TESTS/.fixture-readme_cache",
       "TESTS/.fixture-session_state",
+      "TESTS/.fixture-two_instances",
     },
     spawn = {
       -- sheets_spec.lua: every test sheet (TESTS/sheets/) runs in a child editor.
