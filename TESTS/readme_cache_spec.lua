@@ -111,6 +111,41 @@ return function(H)
     end
 
     ---------------------------------------------------------------------------
+    -- A write that fails half way (a full disk) costs neither the old text nor its stamp
+    ---------------------------------------------------------------------------
+    do
+      vim.fn.delete(meta_path)
+      local cache = reload()
+      cache.set_file("full", "disk", "# old text")
+      cache.set_updated_at("full", "disk", "v1")
+
+      local uv, real_open, real_write = vim.uv, io.open, vim.uv.fs_write
+      uv.fs_write = function(fd, data, offset) -- the libuv way: fewer bytes than asked for
+        return real_write(fd, data:sub(1, 3), offset)
+      end
+      rawset(io, "open", function(path, mode) -- the C way: truncated on open, the error comes with the write
+        local file, open_err = real_open(path, mode)
+        if not file or not mode or not mode:find("w", 1, true) then return file, open_err end
+        return {
+          write = function() return nil, "No space left on device" end,
+          close = function() return file:close() end,
+        }
+      end)
+      local ran, written = pcall(cache.set_file, "full", "disk", "# new text")
+      uv.fs_write = real_write
+      rawset(io, "open", real_open)
+
+      H.ok(ran and written == false, "a failed write is reported")
+      H.eq(H.read(cache.file_path("full", "disk")), "# old text", "and the cached README is still whole")
+      H.eq(#vim.fn.readdir(cache_dir, [[v:val =~ "readme\\."]]), 0, "with no temp file beside it")
+
+      cache.set_ram("full", "disk", "# new text")
+      cache.set_updated_at("full", "disk", "v2")
+      H.ok(cache.has_fresh("full", "disk", "v2"), "this session has the new text in memory")
+      H.falsy(reload().has_fresh("full", "disk", "v2"), "the next one does not take the old file for it")
+    end
+
+    ---------------------------------------------------------------------------
     -- Freshness: the sidecar decides whether a cache hit is usable
     ---------------------------------------------------------------------------
     do

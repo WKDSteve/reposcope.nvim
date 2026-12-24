@@ -26,7 +26,7 @@ local notify = require("reposcope.utils.debug").notify
 -- lib.nvim
 local is_readable_file = require("lib.nvim.fs.is_readable_file")
 local fs_read = require("lib.nvim.fs.read")
-local fs_write = require("lib.nvim.fs.write.to_file")
+local write_atomic = require("lib.nvim.fs.write.atomic")
 local fs_json = require("lib.nvim.fs.json")
 
 M.readme_cache = {}
@@ -90,6 +90,10 @@ end
 
 ---@type table<string, string>|nil
 local _meta = nil
+
+---READMEs whose last write failed: the file is still the older text, so the newer stamp stays in memory.
+---@type table<string, true|nil>
+local _file_outdated = {}
 
 ---@private
 ---@internal
@@ -225,9 +229,14 @@ function M.set_file(owner, repo_name, readme_text)
   -- Always overwrites: every caller only reaches this after a real fetch
   -- succeeded, so an existing file here is a previous (possibly now stale,
   -- see has_fresh/set_updated_at) cache entry that must be replaced, not
-  -- preserved.
-  local ok, err = fs_write(path, readme_text)
+  -- preserved. Replaced as a whole or not at all: written in place, a full
+  -- disk or a crash left a torn README that later sessions showed as the
+  -- cached one. The last line is terminated.
+  local text = readme_text
+  if text ~= "" and text:sub(-1) ~= "\n" then text = text .. "\n" end
+  local ok, err = write_atomic(path, text, { mkdirp = true, tag = "readme" })
 
+  _file_outdated[_get_key(owner, repo_name)] = not ok or nil
   if not ok then
     notify("[reposcope] Error writing README cache: " .. tostring(err), vim.log.levels.ERROR)
     return false
@@ -288,7 +297,7 @@ function M.set_updated_at(owner, repo_name, updated_at)
   local meta = _load_meta()
   local key = _get_key(owner, repo_name)
   meta[key] = updated_at
-  _save_meta(key)
+  if not _file_outdated[key] then _save_meta(key) end
 end
 
 ---Like `M.has`, but additionally treats the cache as a miss when `updated_at`
