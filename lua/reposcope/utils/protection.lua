@@ -210,12 +210,22 @@ end
 ---
 ---Only the argv form is supported: it is the form the clone path uses, and it
 ---needs no shell interpretation (no quoting pitfalls for paths with spaces).
----`on_done` is invoked on the main loop.
+---`on_done` is invoked on the main loop. A process a signal ended counts as failed (it reports exit code 0 beside
+---the signal), and the output of a failure is what the tool wrote to stderr: git says nothing on stdout.
 ---@param command string[] argv to execute
 ---@param on_done fun(success: boolean, output: string)
 ---@return { stop: fun() } handle  cancels the running process
 function M.safe_execute_shell_async(command, on_done)
-  return require("lib.nvim.cross.run_argv").run_async_captured(command, function(ok, output) on_done(ok, output) end)
+  return require("lib.nvim.cross.run_argv").run_async_captured(command, function(ok, output, code, stderr, signal)
+    if ok and (signal or 0) == 0 then return on_done(true, output) end
+    -- What a carriage return overwrites is a progress meter (curl), not the reason.
+    local reason = vim.trim((stderr or ""):gsub("[^\n]*\r", ""))
+    if reason == "" then reason = vim.trim(output or "") end
+    if reason == "" then
+      reason = (signal or 0) ~= 0 and ("ended by signal " .. signal) or ("exit code " .. tostring(code))
+    end
+    on_done(false, reason)
+  end)
 end
 
 return M
