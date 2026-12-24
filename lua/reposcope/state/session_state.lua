@@ -109,7 +109,12 @@ function M.restore()
     return true
   end
 
+  -- A search like one from the prompt: `save` records it, <CR> on the same prompt refreshes it, and the filter and
+  -- sort mode of the search before are gone, also when the session has none.
+  prompt_input.remember_search(query)
+
   provider_controller.search_repositories(query, function()
+    prompt_input.remember_search(query)
     if type(data.filter_text) == "string" and data.filter_text ~= "" then
       filter_repos.apply_filter(data.filter_text)
     end

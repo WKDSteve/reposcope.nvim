@@ -44,6 +44,7 @@ return {
       "TESTS/.fixture-favorites_clear",
       "TESTS/.fixture-favorites_state",
       "TESTS/.fixture-metrics",
+      "TESTS/.fixture-new_search",
       "TESTS/.fixture-protection",
       "TESTS/.fixture-query_stats",
       "TESTS/.fixture-readme_cache",

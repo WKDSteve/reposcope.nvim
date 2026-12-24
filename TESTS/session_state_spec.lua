@@ -34,6 +34,7 @@ return function(H)
       },
       ["reposcope.ui.prompt.prompt_input"] = {
         get_last_query = function() return env.query or "" end,
+        remember_search = function(query) env.remembered = query end,
         collect = function() return {} end,
       },
       ["reposcope.ui.actions.filter_repos"] = {
@@ -110,6 +111,7 @@ return function(H)
 
       H.eq(#env.searched, 1, "the saved query is re-run")
       H.eq(env.searched[1], "telescope nvim-telescope", "verbatim")
+      H.eq(env.remembered, "telescope nvim-telescope", "and is the last search from then on")
       -- Filter and sort are re-applied from the search's completion callback,
       -- because there is nothing to filter or sort until results arrive.
       H.eq(env.filtered[1], "lua", "the filter is re-applied once the search completes")

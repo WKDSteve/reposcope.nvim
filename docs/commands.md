@@ -79,6 +79,10 @@ subcommand; remaining arguments are forwarded to it.
 | `:Reposcope filter-prompt` | Opens a floating prompt window to input a filter string interactively  |
 | `:Reposcope filter-clear`  | Clears any active filter and restores the full list of repositories    |
 
+A new search (another query, or another provider) resets the filter and the
+sort mode. `<CR>` on an unchanged prompt refreshes the same search and keeps
+both.
+
 ### Repository Maintenance
 
 | Command                     | Description                                                                       |

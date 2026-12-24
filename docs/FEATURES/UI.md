@@ -28,6 +28,10 @@ can match anything — so narrowing does not start with a guess.
 selection menu for the sort mode. Both the active filter text and the sort
 mode are part of what a saved session restores.
 
+A new search (another query, or another provider) starts without them: its
+results come unfiltered and in relevance order. `<CR>` on an unchanged prompt
+refreshes the same search and applies the filter and sort mode again.
+
 - **Module:** `ui/actions/filter_repos.lua`,
   `ui/actions/filter_prompt.lua`, `ui/actions/sort_prompt.lua`,
   `controllers/list_controller.lua`

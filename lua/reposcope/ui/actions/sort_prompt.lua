@@ -58,6 +58,10 @@ function M.apply_sort(mode)
   fetch_readme()
 end
 
+---Forgets the sort mode without touching the list: for a new search, whose results come in relevance order.
+---@return nil
+function M.forget_sort() _current_sort = "relevance" end
+
 ---Returns the last sort mode applied via `apply_sort` ("relevance" if none/reset)
 ---@return "name"|"owner"|"stars"|"relevance"
 function M.get_current_sort() return _current_sort end

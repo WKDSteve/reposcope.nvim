@@ -133,7 +133,8 @@
 ---@class UIPromptInputModule
 ---@field collect fun(): table<string, string>
 ---@field on_enter fun(): nil
----@field get_last_query fun(): string Returns the last search query string built by `on_enter` ("" if none yet)
+---@field remember_search fun(query: string): nil Takes `query` as the last search and forgets the former filter and sort mode
+---@field get_last_query fun(): string Returns the last search query string that was run ("" if none yet)
 
 ---@class UIPromptLayoutModule
 ---@field build_layout fun(): {name: string, buffer: integer, width: integer, col: integer}[] List of window layouts
