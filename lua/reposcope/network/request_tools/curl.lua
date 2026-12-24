@@ -121,6 +121,10 @@ function M.request(method, url, callback, headers, debug, context, uuid)
   local stdin = #config > 0 and (table.concat(config, "\n") .. "\n") or nil
 
   spawn_capture(argv, { env = env, stdin = stdin, timeout_ms = DEFAULT_TIMEOUT_MS }, function(result)
+    -- A process a signal ended (the OOM killer, `kill`) reports exit code 0 beside the signal: what it wrote so far
+    -- is cut short, and would be cached as the README or read as the answer.
+    local killed_by = result.signal or 0
+    local succeeded = result.ok and killed_by == 0
     local duration = (hrtime() - start_time) / 1e6 -- ms
 
     if debug and result.stderr ~= "" then notify("[reposcope] curl stderr: " .. result.stderr, 4) end
@@ -128,17 +132,19 @@ function M.request(method, url, callback, headers, debug, context, uuid)
     local body, status = split_status(result.stdout)
 
     -- A redirect is not followed (no `--location`), and its body is never what was asked for.
-    if status and status >= 300 and not result.timed_out then
+    if status and status >= 300 and not result.timed_out and killed_by == 0 then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, status, "HTTP " .. status, url)
       end
       callback(nil, "curl request failed (" .. http_error(status, body) .. ")")
-    elseif not result.ok then
+    elseif not succeeded then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, result.code, "curl error", url)
       end
       if result.timed_out then
         callback(nil, "curl request timed out after " .. DEFAULT_TIMEOUT_MS .. "ms")
+      elseif result.ok then
+        callback(nil, "curl was ended by signal " .. killed_by)
       else
         callback(nil, "curl request failed (code " .. result.code .. ")")
       end

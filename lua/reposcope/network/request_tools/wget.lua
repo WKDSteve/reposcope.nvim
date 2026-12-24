@@ -75,16 +75,22 @@ function M.request(method, url, callback, _headers, debug, context, uuid)
   local env = require("reposcope.utils.spawn_env").array()
 
   spawn_capture(argv, { env = env, timeout_ms = DEFAULT_TIMEOUT_MS }, function(result)
+    -- A process a signal ended (the OOM killer, `kill`) reports exit code 0 beside the signal: what it wrote so far
+    -- is cut short, and would be cached as the README or read as the answer.
+    local killed_by = result.signal or 0
+    local succeeded = result.ok and killed_by == 0
     local duration = (uv.hrtime() - start_time) / 1e6
 
     if debug and result.stderr ~= "" then notify("[reposcope] wget stderr: " .. result.stderr, vim.log.levels.TRACE) end
 
-    if not result.ok then
+    if not succeeded then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "wget", safe_context, duration, result.code, "wget error", url)
       end
       if result.timed_out then
         callback(nil, "wget request timed out after " .. DEFAULT_TIMEOUT_MS .. "ms")
+      elseif result.ok then
+        callback(nil, "wget was ended by signal " .. killed_by)
       else
         callback(nil, "wget request failed (code " .. result.code .. ")")
       end
