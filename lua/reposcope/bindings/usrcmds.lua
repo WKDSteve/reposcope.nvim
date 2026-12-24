@@ -16,7 +16,6 @@
 local composer = require("lib.nvim.bindings.usercmd.composer")
 -- State and Cache
 local display_repositories = require("reposcope.controllers.list_controller").display_repositories
-local restore_relevance_sorting = require("reposcope.cache.repository_cache").restore_relevance_sorting
 -- Project Dependencies
 local get_available_fields = require("reposcope.ui.prompt.prompt_config").get_available_fields
 local reload_prompt = require("reposcope.ui.actions.prompt_reload").reload_prompt
@@ -31,7 +30,7 @@ local info = require("reposcope.utils.debug").info
 ---Resets any active repository filter and restores the original relevance-sorted list.
 ---@return nil
 local function run_filter_clear()
-  restore_relevance_sorting()
+  apply_filter("") -- not only the list: the remembered text would come back with a saved session
   display_repositories()
   fetch_readme_for_selected()
   notify("[reposcope] Filter reset – showing all repositories", 2)
