@@ -61,7 +61,7 @@ function S.new(name)
       else
         _handle_fetch_failure()
       end
-    end)
+    end, function() request_state.end_request(uuid) end)
   end
 
   ---@param query string
@@ -91,7 +91,7 @@ function S.new(name)
       else
         _handle_fetch_failure()
       end
-    end)
+    end, function() request_state.end_request(uuid) end)
   end
 
   return M

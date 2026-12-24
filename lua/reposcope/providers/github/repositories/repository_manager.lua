@@ -65,7 +65,7 @@ function M.fetch(query, uuid, on_success, on_failure)
     else
       _handle_fetch_failure()
     end
-  end)
+  end, function() request_state.end_request(uuid) end)
 end
 
 ---@param query string
@@ -95,7 +95,7 @@ function M.refresh_results(query, uuid, on_success, on_failure)
     else
       _handle_fetch_failure()
     end
-  end)
+  end, function() request_state.end_request(uuid) end)
 end
 
 return M

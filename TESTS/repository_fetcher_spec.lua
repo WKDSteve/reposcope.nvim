@@ -352,5 +352,53 @@ return function(H)
     end
   )
 
+  ---------------------------------------------------------------------------
+  -- Two searches in flight: the answers may come back in the other order
+  ---------------------------------------------------------------------------
+  local config = require("reposcope.config")
+  for _, case in ipairs({
+    { module = GITHUB, body = function(name) return { items = { { name = name, owner = { login = "o" } } } } end },
+    { module = GITLAB, body = function(name) return { { path = name, namespace = { path = "o" } } } end },
+    { module = CODEBERG, body = function(name) return { data = { { name = name, owner = { login = "o" } } } } end },
+  }) do
+    with_fetcher(case.module, nil, function(fetcher, requests)
+      local answered = {}
+      local function search(query)
+        fetcher.fetch_repositories(
+          query,
+          function() answered[query] = "success" end,
+          function() answered[query] = "failure" end,
+          function() answered[query] = "superseded" end
+        )
+      end
+      search("slow")
+      search("fast")
+      requests[2].callback(vim.json.encode(case.body("fast-hit")), nil)
+      requests[1].callback(vim.json.encode(case.body("slow-hit")), nil)
+      H.drain()
+      H.eq(cache.get().items[1].name, "fast-hit", case.module .. ": the late answer does not replace the newer results")
+      H.eq(answered.fast, "success", "the last search is displayed")
+      H.eq(answered.slow, "superseded", "the overtaken one only ends its request")
+
+      -- A late failure must not empty the list of the search that worked.
+      search("dies")
+      search("works")
+      requests[4].callback(vim.json.encode(case.body("works-hit")), nil)
+      requests[3].callback(nil, "timed out")
+      H.drain()
+      H.eq(cache.get().items[1].name, "works-hit", "nor does a late failure clear them")
+      H.eq(answered.dies, "superseded", "and it is not reported as a failure of what is on screen")
+
+      -- The provider was switched while the search ran: its results would be listed under the other one.
+      local provider = config.options.provider
+      search("switched")
+      config.options.provider = provider == "gitlab" and "github" or "gitlab"
+      requests[5].callback(vim.json.encode(case.body("foreign")), nil)
+      config.options.provider = provider
+      H.drain()
+      H.eq(cache.get().items[1].name, "works-hit", "an answer of the provider left behind is dropped")
+    end)
+  end
+
   cache.clear()
 end

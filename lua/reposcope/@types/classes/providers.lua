@@ -31,7 +31,7 @@
 
 ---@class RepositoryFetcherModule
 ---@field build_url fun(query: string): string Builds the full provider API URL from the search query
----@field fetch_repositories fun(query: string, on_success: fun(): nil, on_failure: fun(): nil): nil Performs the API request and updates the cache
+---@field fetch_repositories fun(query: string, on_success: fun(): nil, on_failure: fun(): nil, on_superseded?: fun(): nil): nil Performs the API request and updates the cache
 
 ---@class RepositoryManagerModule
 ---@field fetch fun(query: string, uuid: string, on_success: (fun(): nil) | nil, on_failure: (fun(): nil) | nil): nil

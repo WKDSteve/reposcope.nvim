@@ -67,6 +67,8 @@
 ---@field end_request fun(uuid: string): nil Marks a UUID request as completed
 ---@field is_registered fun(uuid: string): boolean Returns true if the UUID was registered
 ---@field is_request_active fun(uuid: string): boolean Returns true if UUID is active
+---@field begin_search fun(): integer Marks the start of a repository search; the answers of all earlier ones are late from here on
+---@field is_latest_search fun(search: integer): boolean Whether no later search was started and the provider is still the one asked
 ---@field clear_all_requests fun(): nil Clears all tracked UUID requests
 
 ---@class SessionStateModule

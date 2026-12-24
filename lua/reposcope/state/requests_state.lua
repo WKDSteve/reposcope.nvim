@@ -37,6 +37,31 @@ function M.is_registered(uuid) return M.requests[uuid] ~= nil end
 ---@return boolean
 function M.is_request_active(uuid) return M.requests[uuid] == true end
 
+---The search that was started last: its number, and the provider (on its host) it went to.
+---@type integer
+local search_number = 0
+---@type string|nil
+local search_scope = nil
+
+---@return string
+local function current_scope()
+  return require("reposcope.providers.urls").scope(require("reposcope.config").get_option("provider"))
+end
+
+---Marks the start of a repository search. The answers of all earlier ones are late from here on.
+---@return integer search Hand it to `is_latest_search` when the answer is in
+function M.begin_search()
+  search_number = search_number + 1
+  search_scope = current_scope()
+  return search_number
+end
+
+---Whether the answer of `search` is still wanted: no later search was started, and the provider is still the one
+---that was asked.
+---@param search integer
+---@return boolean
+function M.is_latest_search(search) return search == search_number and search_scope == current_scope() end
+
 ---Clears all tracked UUID requests
 function M.clear_all_requests() M.requests = {} end
 
