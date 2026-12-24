@@ -3,13 +3,24 @@
 --
 -- No network: git's `url.<base>.insteadOf` (GIT_CONFIG_COUNT) sends https://github.com/ to a folder of bare
 -- repositories that holds bob/lantern only, so a clone of any other result fails. The user's git configuration is left
--- out. `curl` is a recording stand-in that succeeds.
+-- out. `curl` is a recording stand-in that succeeds, and an (empty) archive is what it leaves.
 --
 -- Defines `_G.repos_dir`, the folder that is cloned into and that holds one repository, `alpha`; `_G.make_repo(name)`
 -- puts another one there behind reposcope's back; `_G.cloned_events` counts User ReposcopeCloned.
 
 dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
 _G.fake = _G.stand_ins({ "curl" })
+local system = vim.system
+---@diagnostic disable-next-line: duplicate-set-field
+vim.system = function(cmd, ...)
+  local at = cmd[1] == "curl" and vim.fn.index(cmd, "-o") or -1
+  if at >= 0 then
+    local file = assert(io.open(cmd[at + 2], "wb"))
+    file:write("PK\5\6" .. ("\0"):rep(18))
+    file:close()
+  end
+  return system(cmd, ...)
+end
 -- The dashboard's progress and git's lines about a failed clone are longer than the command line: no hit-enter prompt.
 vim.o.cmdheight = 8
 
