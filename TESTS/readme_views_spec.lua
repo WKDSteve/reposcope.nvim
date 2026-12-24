@@ -92,6 +92,27 @@ return function(H)
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 
+  -- Pressed twice, and for two repositories of the same name.
+  with_action({ selected = REPO, ram = "# One" }, "reposcope.ui.actions.readme_editor", function(editor, env)
+    local all = #vim.api.nvim_list_bufs()
+    editor.open_editor()
+    local again, why = pcall(editor.open_editor)
+    H.ok(again, "a second press is no error: " .. tostring(why))
+    H.eq(#vim.api.nvim_list_bufs(), all + 1, "and leaves no second buffer of the same text")
+
+    local first = buffers_named("reposcope://README.md (telescope.nvim)")[1]
+    vim.api.nvim_buf_set_lines(first, 0, -1, false, { "# Edited" })
+    env.selected = { name = REPO.name, owner = { login = "a-fork" } }
+    editor.open_editor()
+    H.eq(vim.api.nvim_buf_get_lines(first, 0, -1, false)[1], "# Edited", "an edited README is not written over")
+    local buffers = buffers_named("reposcope://README.md (telescope.nvim)")
+    H.eq(#buffers, 2, "the other one gets a buffer of its own")
+    H.eq(vim.api.nvim_buf_get_lines(buffers[2], 0, -1, false)[1], "# One", "with its text")
+    for _, buf in ipairs(buffers) do
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end
+  end)
+
   -- RAM first, disk second, and a placeholder rather than an empty buffer.
   with_action({ selected = REPO, file = "# From disk" }, "reposcope.ui.actions.readme_editor", function(editor, env)
     editor.open_editor()

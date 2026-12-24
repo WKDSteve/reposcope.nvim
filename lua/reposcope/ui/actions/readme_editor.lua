@@ -20,6 +20,17 @@ local cache_get_selected_repo = require("reposcope.cache.repository_cache").get_
 -- OS Utilities
 local os = require("reposcope.utils.os")
 
+---@private
+---The buffer of exactly this name (`bufnr()` would read the name as a pattern).
+---@param name string
+---@return integer|nil
+local function _buffer_named(name)
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_get_name(buf) == name then return buf end
+  end
+  return nil
+end
+
 ---Creates a hidden buffer with the README content of the selected repository.
 ---@return nil
 function M.open_editor()
@@ -54,11 +65,28 @@ function M.open_editor()
     return
   end
 
+  local lines = vim.split(content, "\n")
+
+  -- The name may be taken: by this README, opened before, or by that of another owner's repository of the same name.
+  -- What is in there may have been edited, so it is never written over.
+  local base = "reposcope://README.md (" .. repo_name .. ")"
+  local name, count = base, 1
+  local taken = _buffer_named(name)
+  while taken do
+    if vim.api.nvim_buf_is_loaded(taken) and vim.deep_equal(vim.api.nvim_buf_get_lines(taken, 0, -1, false), lines) then
+      vim.bo[taken].buflisted = true
+      return
+    end
+    count = count + 1
+    name = base .. " " .. count
+    taken = _buffer_named(name)
+  end
+
   local buf = nvim_create_buf(true, false) -- No window attached
-  nvim_buf_set_lines(buf, 0, -1, false, vim.split(content, "\n"))
+  nvim_buf_set_lines(buf, 0, -1, false, lines)
 
   -- Annotate buffer
-  nvim_buf_set_name(buf, "reposcope://README.md (" .. repo_name .. ")")
+  nvim_buf_set_name(buf, name)
 
   vim.bo[buf].filetype = "markdown"
   vim.bo[buf].modifiable = true
