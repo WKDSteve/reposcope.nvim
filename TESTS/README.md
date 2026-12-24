@@ -57,7 +57,7 @@ later spec.
 | `lib.nvim.cross.uv.spawn_capture` | `request_tools_spec` | the only place `curl`/`gh`/`wget` reach the OS |
 | `reposcope.network.request_tools.{gh,curl,wget}` | `http_client_spec` | tool selection and the auth header |
 | `reposcope.network.clients.http_client` | `http_client_spec` | `api_client`'s `Accept` header and result flattening |
-| `reposcope.network.clients.api_client` | `repository_fetcher_spec`, `readme_fetcher_spec`, `metrics_spec` | every search, README and rate-limit request |
+| `reposcope.network.clients.api_client` | `repository_fetcher_spec`, `new_search_spec`, `readme_fetcher_spec`, `metrics_spec` | every search, README and rate-limit request |
 | `reposcope.providers.*.readme.readme_fetcher` | `readme_manager_spec` | the managers' cache/freshness gating |
 | `reposcope.providers.*.repositories.repository_fetcher` | `repository_manager_spec` | the managers' UUID gating |
 | `reposcope.controllers.clone_executor` | `clone_spec` | the clone argv, without cloning |
@@ -98,6 +98,7 @@ each file in its own nvim (`isolated = "file"`).
 | `config_options_spec.lua` | `get_option`'s four computed answers (`request_tool`, `clone`, `logfile_path`, `cache_dir`) and the derived cache paths |
 | `state_spec.lua` | the request registry's two-phase gate, the prompt's per-field text, and `ui_state`'s handles/invocation/reset surface |
 | `session_state_spec.lua` | `:Reposcope session save\|restore\|clear` end to end, including a corrupt and a wrongly-typed session file |
+| `new_search_spec.lua` | a new search forgets the filter and sort mode, a refresh of the same search and a restored session apply theirs |
 | `query_stats_spec.lua` | the persisted search-frequency counters and their stable ranking |
 | `favorites_state_spec.lua` | persisted favorites: load/toggle, and that a corrupt favorites.json is backed up rather than silently discarded |
 | `two_instances_spec.lua` | two Neovims on the same favorites, query statistics and README stamps: neither drops what the other wrote |

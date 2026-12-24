@@ -47,6 +47,10 @@ function M.apply_filter(query)
   fetch_readme_for_selected()
 end
 
+---Forgets the filter text without touching the list: for a new search, whose results come unfiltered.
+---@return nil
+function M.forget_filter() _current_filter = "" end
+
 ---Returns the last filter text applied via `apply_filter` ("" if none/cleared)
 ---@return string
 function M.get_current_filter() return _current_filter end

@@ -249,6 +249,10 @@ To reset to the default prompt layout.
 Opens an interactive menu (via `vim.ui.select`) to choose a sort mode
 (e.g. `"name"`, `"owner"`, `"stars"`, or `"relevance"`).
 
+A new search (another query, or another provider) resets the sort mode and
+the filter. `<CR>` on an unchanged prompt refreshes the same search and keeps
+both.
+
 ------------------------------------------------------------------------------
                                                           *:Reposcope-filter*
 :Reposcope filter {text}
