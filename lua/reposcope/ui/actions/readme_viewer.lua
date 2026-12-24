@@ -45,11 +45,11 @@ end
 
 ---@private
 ---@internal
---- Opens the repository's GitHub page in the system browser
+--- Opens the repository's page in the system browser
 ---@param repo table The repository table (must contain `.owner.login` and `.name`)
 ---@return nil
 local function _open_in_browser(repo)
-  local url = require("reposcope.providers.urls").html("github") .. "/" .. repo.owner.login .. "/" .. repo.name
+  local url = require("reposcope.providers.urls").page(repo)
   os_open_url(url)
   notify("[reposcope] Opened in browser: " .. url, 2)
 end

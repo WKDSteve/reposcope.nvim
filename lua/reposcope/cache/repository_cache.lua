@@ -49,7 +49,9 @@ local function _sanitize_repo(repo, index)
   end
 
   ---@type string
-  local desc = ensure_string(repo.description)
+  -- One row of the list per repository: a description with a line break (GitLab
+  -- allows them) made nvim_buf_set_lines refuse the whole list.
+  local desc = vim.trim((ensure_string(repo.description):gsub("%s*[\r\n]+%s*", " ")))
   if desc == "" then desc = "No description" end
 
   repo.name = name
@@ -151,12 +153,14 @@ end
 
 ---Owner and name of a row of the list, which `M.set` builds as "owner/name: description".
 --- The one reader of that format: the selection and the favorite marks both go through it.
+--- The owner is everything up to the last slash: a GitLab project can sit in a subgroup
+--- ("group/subgroup/project"). Neither part holds a colon, so the description never counts.
 ---@param line string
 ---@return string|nil owner
 ---@return string|nil name
 function M.parse_line(line)
   if type(line) ~= "string" then return nil, nil end
-  return line:match("^([^/]+)/([^:]+)")
+  return line:match("^([^:]+)/([^/:]+)")
 end
 
 ---Retrieves the currently selected repository based on the list entry.

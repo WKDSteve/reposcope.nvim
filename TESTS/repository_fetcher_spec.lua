@@ -270,6 +270,12 @@ return function(H)
             star_count = 3000,
             last_activity_at = "2026-02-02T00:00:00Z",
           },
+          {
+            path = "nested",
+            description = vim.NIL,
+            http_url_to_repo = "https://gitlab.com/group/sub/nested.git",
+            namespace = { path = "sub", full_path = "group/sub" },
+          },
           { path = "bare", web_url = "https://gitlab.com/someone/bare" },
         }),
         nil
@@ -280,7 +286,7 @@ return function(H)
       H.drain()
 
       local items = cache.get().items
-      H.eq(#items, 2, "both projects are normalized")
+      H.eq(#items, 3, "all projects are normalized")
       H.eq(items[1].name, "gitlab-runner", "GitLab's `path` becomes `name`")
       H.eq(items[1].owner.login, "gitlab-org", "the namespace becomes the owner login")
       H.eq(
@@ -291,14 +297,17 @@ return function(H)
       H.eq(items[1].stargazers_count, 3000, "star_count becomes stargazers_count")
       H.eq(items[1].updated_at, "2026-02-02T00:00:00Z", "last_activity_at stands in for updated_at")
 
-      H.eq(items[2].html_url, "https://gitlab.com/someone/bare", "without a clone URL, web_url is used")
-      H.eq(items[2].owner.login, "Unknown", "a project without a namespace still renders -- the cache substitutes")
-      H.eq(items[2].description, "No description", "and a missing description too")
+      H.eq(items[2].owner.login, "group/sub", "a project in a subgroup keeps the whole path")
+      H.eq(items[2].description, "No description", "a null description is none")
+
+      H.eq(items[3].html_url, "https://gitlab.com/someone/bare", "without a clone URL, web_url is used")
+      H.eq(items[3].owner.login, "Unknown", "a project without a namespace still renders -- the cache substitutes")
+      H.eq(items[3].description, "No description", "and a missing description too")
 
       -- GitLab's search response has no total_count; the fetcher supplies the
       -- number of items actually returned.
-      H.eq(cache.get().total_count, 2, "total_count is approximated from the item count")
-      H.contains(notes[#notes], "2 repositories received from GitLab", "and the count is reported in full")
+      H.eq(cache.get().total_count, 3, "total_count is approximated from the item count")
+      H.contains(notes[#notes], "3 repositories received from GitLab", "and the count is reported in full")
     end
   )
 

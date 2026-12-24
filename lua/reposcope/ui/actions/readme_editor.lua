@@ -45,7 +45,7 @@ function M.open_editor()
 
   -- Open in browser if HTML-like
   if content:match("<html>") or content:match("<head>") or content:match("<body>") or content:match("<div>") then
-    local url = require("reposcope.providers.urls").html("github") .. "/" .. repo.owner.login .. "/" .. repo_name
+    local url = require("reposcope.providers.urls").page(repo)
     os.open_url(url)
     return
   end

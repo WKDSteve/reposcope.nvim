@@ -128,6 +128,22 @@ return function(H)
     end)
   end
 
+  -- The page is the one the provider reported: github.com only for GitHub.
+  for module, open in pairs({
+    ["reposcope.ui.actions.readme_editor"] = "open_editor",
+    ["reposcope.ui.actions.readme_viewer"] = "open_viewer",
+  }) do
+    local gitlab = {
+      name = "tool",
+      owner = { login = "group/sub" },
+      html_url = "https://gitlab.com/group/sub/tool.git",
+    }
+    with_action({ selected = gitlab, ram = "<div>x</div>", content = "<div>x</div>" }, module, function(action, env)
+      action[open]()
+      H.eq(env.opened_urls[1], "https://gitlab.com/group/sub/tool", module .. ": opens the page on its own host")
+    end)
+  end
+
   ---------------------------------------------------------------------------
   -- readme_viewer
   ---------------------------------------------------------------------------

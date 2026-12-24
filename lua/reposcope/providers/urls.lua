@@ -67,6 +67,17 @@ function M.api(provider) return M.hosts(provider).api end
 ---@return string
 function M.raw(provider) return M.hosts(provider).raw end
 
+---The page of a repository in a browser: the address its provider reported, without the `.git` that
+---GitLab's and Codeberg's clone URLs carry. Built from the active provider's host when there is none.
+---@param repo table A `Repository`; needs `html_url`, or `owner.login` and `name`
+---@return string
+function M.page(repo)
+  local url = repo.html_url
+  if type(url) == "string" and url:match("^https?://") then return (url:gsub("%.git$", "")) end
+  local provider = require("reposcope.config").get_option("provider")
+  return M.html(PUBLIC[provider] and provider or "github") .. "/" .. repo.owner.login .. "/" .. repo.name
+end
+
 ---@param provider string
 ---@return string
 function M.html(provider) return M.hosts(provider).html end

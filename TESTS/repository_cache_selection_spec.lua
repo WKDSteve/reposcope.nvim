@@ -66,6 +66,19 @@ return function(H)
     -- contain further colons -- the parse has to stop at the first one.
     H.eq(selected.owner.login, "ibhagwan", "a colon inside the description does not confuse the parse")
 
+    -- A GitLab subgroup: the owner is everything up to the last slash.
+    local owner, name = cache.parse_line("group/sub/tool: a/b: c")
+    H.eq(owner, "group/sub", "a nested owner is read whole")
+    H.eq(name, "tool", "and the name is the last part")
+
+    -- A line break in a description would make the whole list unshowable.
+    cache.set({
+      total_count = 1,
+      items = { { name = "p", owner = { login = "o" }, description = "one\r\n  two\n\nthree\n" } },
+    })
+    H.eq(cache.get_list()[1], "o/p: one two three", "a multi-line description becomes one row")
+    cache.set({ total_count = #items, items = vim.deepcopy(items) })
+
     -------------------------------------------------------------------------
     -- Every way the resolution can fail is a nil, not a crash
     -------------------------------------------------------------------------
