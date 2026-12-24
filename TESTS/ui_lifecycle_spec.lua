@@ -198,6 +198,23 @@ return function(H)
       H.ok(selected, "and one of them is selected, although row 10 is gone")
       H.eq(#messages, 0, "without an error popup: " .. table.concat(messages, " | "))
     end)
+
+    ---------------------------------------------------------------------------
+    -- What is typed is what is searched, in whatever mode
+    ---------------------------------------------------------------------------
+    case(function()
+      local get_text = require("reposcope.state.ui.prompt_state").get_field_text
+      init.open_ui()
+      vim.api.nvim_set_current_win(ui_state.windows.prompt.keywords)
+      local buf = ui_state.buffers.prompt.keywords
+      for event, text in pairs({ TextChangedI = "typed", TextChanged = "pasted", TextChangedP = "completed" }) do
+        vim.api.nvim_buf_set_lines(buf, 1, 2, false, { text })
+        vim.api.nvim_exec_autocmds(event, { buffer = buf })
+        H.eq(get_text("keywords"), text, "the search follows the field on " .. event)
+      end
+      vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "" })
+      vim.api.nvim_exec_autocmds("TextChangedI", { buffer = buf })
+    end)
   end)
 
   popup.deliver = real_deliver

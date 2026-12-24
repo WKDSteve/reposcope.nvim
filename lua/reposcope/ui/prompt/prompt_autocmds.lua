@@ -47,8 +47,8 @@ function M.setup_autocmds()
   pcall(nvim_del_augroup_by_name, "reposcope_prompt_autocmds")
   local group = nvim_create_augroup("reposcope_prompt_autocmds", { clear = true })
 
-  -- Track Text Input
-  autocmd.create("TextChangedI", function()
+  -- Track Text Input: in insert mode, with the completion menu open, and after an edit in normal mode (`dd`, `x`, `p`)
+  autocmd.create({ "TextChangedI", "TextChangedP", "TextChanged" }, function()
     local buf = nvim_get_current_buf()
     local field = get_active_prompt_field()
     if not field then return end
