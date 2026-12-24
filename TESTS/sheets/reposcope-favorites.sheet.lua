@@ -1,6 +1,6 @@
 -- Live check: favorites, <C-f>, :Reposcope favorites [clear], the start view from favorites, section 5
 -- (task reposcope.nvim/manual-checklist-run; ALL/manual-test-checklists/reposcope.md). Fake request tools and a
--- temp cache directory (TESTS/sheets/_helpers.lua): no network, the real favorites.json is never touched.
+-- temp data directory (TESTS/sheets/_helpers.lua): no network, the real favorites.json is never touched.
 return {
   id = "reposcope.favorites",
   feature = "reposcope.favorites",
@@ -27,10 +27,10 @@ return {
     {
       expect = [[(function()
         local path = vim.fs.normalize(require("reposcope.config").get_favorites_path())
-        _G.has(path, _G.cache_home)
+        _G.has(path, _G.data_home)
         return _G.has(table.concat(vim.fn.readfile(path), "\n"), "lantern")
       end)()]],
-      note = "written at once, as JSON under the plugin's cache directory",
+      note = "written at once, as JSON under stdpath(data)",
     },
     { input = "<Esc>" },
     { wait = [[vim.fn.mode() == "n"]] },

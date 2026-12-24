@@ -23,6 +23,9 @@ _G.root = vim.fs.normalize(vim.fn.getcwd())
 _G.cache_home = vim.fs.normalize(vim.fn.tempname())
 vim.fn.mkdir(_G.cache_home, "p")
 vim.env.XDG_CACHE_HOME = _G.cache_home
+-- The favorites live under stdpath("data"), resolved at the same moment.
+_G.data_home = vim.fs.normalize(vim.fn.tempname())
+vim.env.XDG_DATA_HOME = _G.data_home
 
 ---Fixture: what the fake GitHub search answers. Owner, name and description differ on purpose, so a filter can match
 ---one part alone.

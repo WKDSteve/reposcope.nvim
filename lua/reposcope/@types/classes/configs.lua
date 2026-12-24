@@ -37,6 +37,7 @@
 ---@field get_option fun(key: ConfigOptionKey): any Retrieve a value from config.options
 ---@field get_session_path fun(): string Absolute path of the persisted session file
 ---@field get_favorites_path fun(): string Absolute path of the persisted favorites file
+---@field get_legacy_favorites_path fun(): string Former favorites file below the cache directory
 ---@field get_query_stats_path fun(): string Absolute path of the persisted query-frequency file
 ---@field get_readme_meta_path fun(): string Absolute path of the README freshness-metadata file
 

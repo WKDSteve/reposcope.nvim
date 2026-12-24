@@ -38,7 +38,8 @@ it as its own popup — set `notify_messages = false` there.
 
 ## Where the files are
 
-Everything Reposcope writes lives under `stdpath("cache")/reposcope` — run
+What Reposcope writes lives under `stdpath("cache")/reposcope`, except the
+favorites (below) — run
 `:echo stdpath("cache") .. "/reposcope"` to see the absolute path on your
 system (it differs between Linux, macOS and Windows).
 
@@ -47,9 +48,13 @@ system (it differs between Linux, macOS and Windows).
 | `data/readme/` | The file-based README cache |
 | `data/readme_meta.json` | README freshness metadata (`updated_at` per cached repository) |
 | `data/session.json` | The session persisted by `:Reposcope session save` |
-| `data/favorites.json` | The favorites list, including each favorite's README snapshot |
 | `data/query_stats.json` | The per-query run counts behind `:Reposcope queries` |
 | `logs/request_log.json` | The request log, written when `metrics = true` |
+
+The favorites list, including each favorite's README snapshot, is
+`stdpath("data")/reposcope/favorites.json`: emptying the cache keeps it. A file
+from its former place, `data/favorites.json` in the table's folder, is moved
+there on first use.
 
 The request log holds one entry per `uuid:type` — `api_success`,
 `api_failed`, `cache_hit`, `filecache_hit` — and each entry carries the

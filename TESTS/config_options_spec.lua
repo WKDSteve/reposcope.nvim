@@ -71,13 +71,12 @@ return function(H)
     H.contains(logfile, "reposcope", "the request log lives under the same root")
     H.contains(logfile, "request_log.json", "and is the file data.nvim can read")
 
-    -- Every persisted file is a sibling inside the same data directory, so
-    -- clearing that one directory clears all plugin state.
+    -- Everything that can be fetched or rebuilt is a sibling inside the same
+    -- cache directory, so clearing that one directory clears it all.
     local paths = {
       readme = config.get_readme_filecache_dir(),
       readme_meta = config.get_readme_meta_path(),
       session = config.get_session_path(),
-      favorites = config.get_favorites_path(),
       query_stats = config.get_query_stats_path(),
     }
     for name, path in pairs(paths) do
@@ -87,7 +86,10 @@ return function(H)
     H.eq(paths.readme, cache_dir .. "/readmes", "the README cache does not read the folder of 0.1")
     H.contains(paths.readme_meta, "readme_meta.json", "the freshness sidecar is named for what it holds")
     H.contains(paths.session, "session.json", "as is the session file")
-    H.contains(paths.favorites, "favorites.json", "the favorites file")
+    -- The favorites are the user's own list: emptying the cache must not take them.
+    local favorites = config.get_favorites_path()
+    H.eq(favorites, vim.fn.stdpath("data") .. "/reposcope/favorites.json", "the favorites file is under data")
+    H.eq(config.get_legacy_favorites_path(), cache_dir .. "/favorites.json", "and was in the cache before")
     H.contains(paths.query_stats, "query_stats.json", "and the query-frequency file")
 
     -- `cache_dir` is a constant computed once at load; `get_option` must not

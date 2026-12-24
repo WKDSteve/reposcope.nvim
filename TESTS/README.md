@@ -57,7 +57,7 @@ later spec.
 | `lib.nvim.cross.uv.spawn_capture` | `request_tools_spec` | the only place `curl`/`gh`/`wget` reach the OS |
 | `reposcope.network.request_tools.{gh,curl,wget}` | `http_client_spec` | tool selection and the auth header |
 | `reposcope.network.clients.http_client` | `http_client_spec` | `api_client`'s `Accept` header and result flattening |
-| `reposcope.network.clients.api_client` | `repository_fetcher_spec`, `new_search_spec`, `readme_fetcher_spec`, `metrics_spec` | every search, README and rate-limit request |
+| `reposcope.network.clients.api_client` | `repository_fetcher_spec`, `new_search_spec`, `readme_fetcher_spec` | every search and README request |
 | `reposcope.providers.*.readme.readme_fetcher` | `readme_manager_spec` | the managers' cache/freshness gating |
 | `reposcope.providers.*.repositories.repository_fetcher` | `repository_manager_spec` | the managers' UUID gating |
 | `reposcope.controllers.clone_executor` | `clone_spec` | the clone argv, without cloning |
@@ -73,7 +73,7 @@ called" would not catch a window that fails to close.
 
 Anything that writes to disk (README cache, favorites, session, query stats,
 the request log) is redirected into a fixture directory under `TESTS/` first.
-The user's real `stdpath("cache")` is never touched.
+The user's real `stdpath("cache")` and `stdpath("data")` are never touched.
 
 ## The specs
 
@@ -102,6 +102,7 @@ each file in its own nvim (`isolated = "file"`).
 | `filter_and_sort_spec.lua` | filter and sort mode act together: undoing one keeps the other |
 | `query_stats_spec.lua` | the persisted search-frequency counters and their stable ranking |
 | `favorites_state_spec.lua` | persisted favorites: load/toggle, and that a corrupt favorites.json is backed up rather than silently discarded |
+| `favorites_move_spec.lua` | favorites live under `stdpath("data")`: a file from the former place in the cache is moved once, never over a newer one |
 | `two_instances_spec.lua` | two Neovims on the same favorites, query statistics and README stamps: neither drops what the other wrote |
 
 ### Caches
@@ -147,7 +148,7 @@ each file in its own nvim (`isolated = "file"`).
 
 | | |
 | --- | --- |
-| `metrics_spec.lua` | the session counters, the bounded JSON request log, the totals read back from it, the rate-limit probe, and `utils.stats`' aggregations |
+| `metrics_spec.lua` | the session counters, the bounded JSON request log, the totals read back from it, and `utils.stats`' aggregations |
 
 ### Wiring, health and the UI-facing actions
 
@@ -230,8 +231,8 @@ data for testing.nvim's `testing.sheet` (its `docs/SHEETS.md`) and run by
 `:Reposcope` command and the real keys. Unlike the specs they do spawn that
 child, but they never reach a host on the network either: `sheets/_helpers.lua` replaces the
 three request tools with a fake that answers from a fixture and records every
-URL, points `stdpath("cache")` at a temp directory (no real favorites,
-sessions or READMEs are read or written) and records what would go to the
+URL, points `stdpath("cache")` and `stdpath("data")` at temp directories (no real
+favorites, sessions or READMEs are read or written) and records what would go to the
 browser. The hover sheets run the real hover.nvim: `minimal_init.lua` finds it
 like the other dependencies but leaves it off the runtimepath of the specs.
 One sheet starts the real `curl` and `wget`: `reposcope-real-tools.sheet.lua`
