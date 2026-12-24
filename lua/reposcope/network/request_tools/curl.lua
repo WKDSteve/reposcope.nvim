@@ -32,6 +32,37 @@ local curl_secrets = require("lib.nvim.net.curl")
 local notify = require("reposcope.utils.debug").notify
 local metrics = require("reposcope.utils.metrics")
 
+-- curl exits 0 whatever the server answered, so the status is asked for: a line
+-- behind the body. Not `--fail`, which drops the body and with it the reason a
+-- forge gives (`{"message": "API rate limit exceeded ..."}`), and not
+-- `--fail-with-body`, which curl only knows since 7.76.
+local STATUS_LINE = "\\n%{http_code}"
+
+---@private
+---Takes the status line of `STATUS_LINE` off curl's output. Output without one
+---is no answer of curl's own (a stand-in program); it is left whole.
+---@param stdout string
+---@return string body
+---@return integer|nil status
+local function split_status(stdout)
+  local status = stdout:match("\n(%d%d%d)$")
+  if not status then return stdout, nil end
+  return stdout:sub(1, -5), tonumber(status)
+end
+
+---@private
+---"HTTP 403: API rate limit exceeded", with the reason only when the body is the JSON error of a forge.
+---@param status integer
+---@param body string
+---@return string
+local function http_error(status, body)
+  local text = "HTTP " .. status
+  local ok, decoded = pcall(vim.json.decode, body)
+  local reason = ok and type(decoded) == "table" and (decoded.message or decoded.error) or nil
+  if type(reason) ~= "string" or reason == "" then return text end
+  return text .. ": " .. vim.fn.strcharpart(reason:gsub("[%s%c]+", " "), 0, 200)
+end
+
 ---Issues a CURL request asynchronously and returns the response via callback
 ---@param method string HTTP method to use (e.g. "GET", "POST")
 ---@param url string Target URL for the request
@@ -50,7 +81,7 @@ function M.request(method, url, callback, headers, debug, context, uuid)
   -- never into argv: a process's command line is readable by any other process
   -- on the machine (`ps`, Win32_Process), so an `-H "Authorization: …"` there
   -- is public for the lifetime of the request.
-  local args = { "-s", "-X", method, "--max-filesize", tostring(DEFAULT_MAX_BYTES), url }
+  local args = { "-s", "-X", method, "--max-filesize", tostring(DEFAULT_MAX_BYTES), "--write-out", STATUS_LINE, url }
   local config, redacted = {}, {}
   for k, v in pairs(headers or {}) do
     if curl_secrets.is_secret_header(k) then
@@ -91,7 +122,14 @@ function M.request(method, url, callback, headers, debug, context, uuid)
 
     if debug and result.stderr ~= "" then notify("[reposcope] curl stderr: " .. result.stderr, 4) end
 
-    if not result.ok then
+    local body, status = split_status(result.stdout)
+
+    if status and status >= 400 and not result.timed_out then
+      if metrics.record_metrics() then
+        metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, status, "HTTP " .. status, url)
+      end
+      callback(nil, "curl request failed (" .. http_error(status, body) .. ")")
+    elseif not result.ok then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, result.code, "curl error", url)
       end
@@ -102,9 +140,9 @@ function M.request(method, url, callback, headers, debug, context, uuid)
       end
     else
       if metrics.record_metrics() then
-        metrics.increase_success(safe_uuid, url, "curl", safe_context, duration, 200, url)
+        metrics.increase_success(safe_uuid, url, "curl", safe_context, duration, status or 200, url)
       end
-      callback(result.stdout)
+      callback(body)
     end
   end)
 end

@@ -90,8 +90,10 @@ return function(H)
       H.eq(argv[4], "GET", "and it is the caller's method")
       H.eq(argv[5], "--max-filesize", "SEC-21's byte cap is passed as a flag")
       H.eq(argv[6], "20971520", "20 MiB")
-      H.eq(argv[7], "https://api.github.com/search/repositories?q=x", "the URL is the last argument, unmodified")
-      H.eq(#argv, 7, "no headers means no further arguments")
+      H.eq(argv[7], "--write-out", "the HTTP status is asked for")
+      H.eq(argv[8], "\\n%{http_code}", "on a line behind the body")
+      H.eq(argv[9], "https://api.github.com/search/repositories?q=x", "the URL is the last argument, unmodified")
+      H.eq(#argv, 9, "no headers means no further arguments")
       H.eq(calls[1].opts.stdin, nil, "and no curl config on stdin")
       H.eq(calls[1].opts.timeout_ms, 20000, "SEC-21's 20s ceiling is actually passed")
       H.eq(calls[1].opts.env[1], "PATH=/stub/bin", "the completed environment is forwarded")
@@ -226,6 +228,52 @@ return function(H)
       H.eq(metric_calls[1].uuid, "n/a", "an omitted UUID falls back to 'n/a' rather than crashing the logger")
       H.eq(metric_calls[1].context, "unspecified", "as does an omitted context")
     end)
+  end
+
+  ---------------------------------------------------------------------------
+  -- curl: the HTTP status decides, not the exit code (0 for a 404 as well)
+  ---------------------------------------------------------------------------
+  do
+    ---@return table got what the callback was given
+    ---@return table metric the one recorded entry
+    local function answer(stdout, code)
+      local _, spawn = spawn_recorder({ ok = code == 0, code = code, stdout = stdout, stderr = "", timed_out = false })
+      local metric_calls, metrics = metrics_recorder(true)
+      local _, env = env_recorder()
+      local got
+      H.with_stubs({
+        ["lib.nvim.cross.uv.spawn_capture"] = spawn,
+        ["reposcope.utils.metrics"] = metrics,
+        ["reposcope.utils.spawn_env"] = env,
+      }, { "reposcope.network.request_tools.curl" }, function()
+        require("reposcope.network.request_tools.curl").request(
+          "GET",
+          "https://x",
+          function(body, err) got = { body = body, err = err } end
+        )
+      end)
+      return got, metric_calls[1]
+    end
+
+    local got, metric = answer("# readme\n404\n\n200", 0)
+    H.eq(got.body, "# readme\n404\n", "the status line is taken off, the body stays as it was sent")
+    H.eq(got.err, nil, "a 200 is no error")
+    H.eq(metric.status, 200, "and logged as one")
+
+    got, metric = answer("404: Not Found\n404", 0)
+    H.eq(got.body, nil, "the page of a 404 is no answer")
+    H.eq(got.err, "curl request failed (HTTP 404)", "the status is the error")
+    H.eq(metric.kind, "failed", "a failure in the metrics too")
+    H.eq(metric.status, 404, "with its status")
+
+    got, metric = answer('{"message":"API rate limit\\nexceeded","documentation_url":"x"}\n403', 0)
+    H.eq(got.err, "curl request failed (HTTP 403: API rate limit exceeded)", "a forge's own reason is passed on")
+    H.eq(metric.err, "HTTP 403", "the log keeps to the status: the reason can name the user's address")
+
+    H.eq(answer('{"message":{"base":["x"]}}\n400', 0).err, "curl request failed (HTTP 400)", "a reason that is no text")
+    H.eq(answer("\n500", 0).err, "curl request failed (HTTP 500)", "an empty body")
+    H.eq(answer("\n404", 22).err, "curl request failed (HTTP 404)", "`fail` in ~/.curlrc hides no status")
+    H.eq(answer("\n000", 7).err, "curl request failed (code 7)", "no answer at all stays curl's exit code")
   end
 
   -- Metrics are opt-in: with `record_metrics()` false nothing is recorded at all.
