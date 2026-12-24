@@ -4,8 +4,8 @@
 --- This module implements the logic for filtering the cached list of repositories
 --- based on a case-insensitive substring query. The filtering operates on the format
 --- "owner/name: description" and is intended for use with commands like
---- `:Reposcope filter`. An empty or missing query resets the original list
---- as received from the API (sorted by relevance).
+--- `:Reposcope filter`. An empty or missing query brings back all results, in
+--- the active sort mode.
 
 local M = {}
 
@@ -32,6 +32,10 @@ function M.apply_filter(query)
 
   if query == "" then
     restore_relevance_sorting()
+    -- The sort mode is not the filter's to undo. Required here: the two modules use each other.
+    local sort_prompt = require("reposcope.ui.actions.sort_prompt")
+    local sort, items = sort_prompt.get_current_sort(), require("reposcope.cache.repository_cache").get().items
+    if sort ~= "relevance" and #(items or {}) > 0 then sort_prompt.apply_sort(sort) end
     notify("[reposcope] Filter cleared – showing all repositories", vim.log.levels.INFO)
     return
   end

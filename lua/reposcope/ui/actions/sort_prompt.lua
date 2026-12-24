@@ -43,6 +43,10 @@ function M.apply_sort(mode)
 
   if mode == "relevance" then
     repository_cache.restore_relevance_sorting()
+    -- The filter is not the sort mode's to undo. Required here: the two modules use each other.
+    local filter_repos = require("reposcope.ui.actions.filter_repos")
+    local filter = filter_repos.get_current_filter()
+    if filter ~= "" then filter_repos.apply_filter(filter) end
   else
     local items = repository_cache.get().items or {}
     if #items == 0 then

@@ -25,7 +25,8 @@ against the names and owners actually on screen — the only candidates that
 can match anything — so narrowing does not start with a guess.
 `filter-prompt` is the same filter entered in a floating input,
 `filter-clear` restores the full list, and `:Reposcope sort` opens a
-selection menu for the sort mode. Both the active filter text and the sort
+selection menu for the sort mode. The two act together: `relevance` keeps
+the filter, and clearing the filter keeps the sort mode. Both the active filter text and the sort
 mode are part of what a saved session restores.
 
 A new search (another query, or another provider) starts without them: its

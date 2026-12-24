@@ -27,7 +27,7 @@ local notify = require("reposcope.utils.debug").notify
 local info = require("reposcope.utils.debug").info
 
 ---@internal
----Resets any active repository filter and restores the original relevance-sorted list.
+---Resets any active repository filter and shows all results, in the active sort mode.
 ---@return nil
 local function run_filter_clear()
   apply_filter("") -- not only the list: the remembered text would come back with a saved session
