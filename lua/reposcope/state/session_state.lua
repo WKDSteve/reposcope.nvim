@@ -72,6 +72,16 @@ local function show_in_prompt(field, text)
   vim.api.nvim_buf_set_lines(buf, 1, 2, false, { text })
 end
 
+---@private
+---The words of a query, whatever their order.
+---@param query string
+---@return string
+local function words(query)
+  local list = vim.split(query, "%s+", { trimempty = true })
+  table.sort(list)
+  return table.concat(list, " ")
+end
+
 ---Reads the persisted session (if any) and re-applies it: restores the
 --- prompt fields/input and active provider, re-runs the last search, then
 --- reapplies the saved filter/sort once the search completes.
@@ -112,6 +122,11 @@ function M.restore()
     notify("[reposcope] Session restored (no previous search to re-run).", vim.log.levels.INFO)
     return true
   end
+
+  -- Older sessions have the fields of the query in any order: take the one the restored prompt gives now, or <CR> on
+  -- it would be another search.
+  local built = provider_controller.build_query(prompt_input.collect())
+  if words(built) == words(query) then query = built end
 
   -- A search like one from the prompt: `save` records it, <CR> on the same prompt refreshes it, and the filter and
   -- sort mode of the search before are gone, also when the session has none.
