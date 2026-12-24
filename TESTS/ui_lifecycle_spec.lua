@@ -88,6 +88,52 @@ return function(H)
       settle()
       H.eq(#messages, 0, "closing while a README is due raises no error popup: " .. table.concat(messages, " | "))
     end)
+
+    ---------------------------------------------------------------------------
+    -- Starting twice, closing twice
+    ---------------------------------------------------------------------------
+    case(function(before)
+      init.open_ui()
+      settle()
+      local opened = windows()
+      init.open_ui()
+      settle()
+      H.eq(windows(), opened, "a second start while the UI is open opens nothing twice")
+      H.eq(ui_state.get_invocation_win(), home_win, "and still knows where the user came from")
+      init.close_ui()
+      H.eq(windows(), before, "so that closing leaves no prompt behind")
+      H.eq(vim.api.nvim_get_current_win(), home_win, "and returns there")
+
+      -- One window was closed by hand (`:close` fires no QuitPre): the start repairs the UI.
+      init.open_ui()
+      vim.api.nvim_win_close(ui_state.windows.prompt.keywords, true)
+      vim.api.nvim_win_close(ui_state.windows.prompt.owner, true)
+      init.open_ui()
+      settle()
+      H.eq(windows(), opened, "a start with the prompt gone opens the whole UI again")
+      init.close_ui()
+      H.eq(windows(), before, "and it closes completely")
+    end)
+
+    case(function()
+      init.open_ui()
+      init.close_ui()
+      vim.api.nvim_win_set_cursor(home_win, { 4, 1 })
+      init.close_ui()
+      H.eq(vim.api.nvim_win_get_cursor(home_win)[1], 4, "a second close does not move the cursor back again")
+      ui_state.reset()
+      local closed, why = pcall(init.close_ui)
+      H.ok(closed, "closing what was never opened is no error: " .. tostring(why))
+    end)
+
+    case(function(before)
+      vim.api.nvim_win_set_cursor(home_win, { 4, 0 })
+      init.open_ui()
+      vim.api.nvim_buf_set_lines(home_buf, 0, -1, false, { "one" }) -- reloaded from disk, a formatter
+      local closed, why = pcall(init.close_ui)
+      H.ok(closed, "the text below may have become shorter meanwhile: " .. tostring(why))
+      H.eq(windows(), before, "every window is closed all the same")
+    end)
   end)
 
   popup.deliver = real_deliver
