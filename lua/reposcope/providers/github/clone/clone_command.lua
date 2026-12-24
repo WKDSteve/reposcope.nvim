@@ -11,6 +11,8 @@
 ---@class GithubCloneCommandBuilder : CloneCommandBuilderModule
 local M = {}
 
+local urlencode_path = require("reposcope.utils.encoding").urlencode_path
+
 -- SEC-21: an archive download, unlike a `git clone`, has a clean single flag
 -- to bound it (`--max-time`/`--timeout=`) without the tool needing to
 -- understand progress -- worth setting even though this path runs through
@@ -37,7 +39,7 @@ function M.build_command(clone_type, repo_url, output_dir, branch)
   -- The search API's html_url has no `.git` suffix (a clone URL has one), so
   -- the archive route is appended to the bare repository URL either way.
   local base = repo_url:gsub("/+$", ""):gsub("%.git$", "")
-  local ref = (branch and branch ~= "" and branch ~= "HEAD") and ("refs/heads/" .. branch) or "HEAD"
+  local ref = (branch and branch ~= "" and branch ~= "HEAD") and ("refs/heads/" .. urlencode_path(branch)) or "HEAD"
   local zip_url = base .. "/archive/" .. ref .. ".zip"
 
   if clone_type == "curl" then

@@ -10,6 +10,7 @@
 local M = {}
 
 local urlencode = require("reposcope.utils.encoding").urlencode
+local urlencode_path = require("reposcope.utils.encoding").urlencode_path
 
 ---Returns both the raw content and API URLs for a given repository README.
 ---@param owner string GitLab namespace (owner/group)
@@ -22,7 +23,7 @@ function M.get_urls(owner, repo, branch)
   branch = branch or "main"
 
   local hosts = require("reposcope.providers.urls").hosts("gitlab")
-  local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/-/raw/" .. branch .. "/README.md"
+  local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/-/raw/" .. urlencode_path(branch) .. "/README.md"
   local api_url = hosts.api
     .. "/projects/"
     .. urlencode(owner .. "/" .. repo)

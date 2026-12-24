@@ -9,6 +9,8 @@
 ---@class CodebergCloneCommandBuilder : CloneCommandBuilderModule
 local M = {}
 
+local urlencode_path = require("reposcope.utils.encoding").urlencode_path
+
 -- SEC-21: see the GitHub clone_command's own note -- an archive download can
 -- be bounded with a single flag without imposing a byte-limit a real repo
 -- archive could legitimately exceed.
@@ -25,7 +27,7 @@ function M.build_command(clone_type, repo_url, output_dir, branch)
 
   if clone_type == "curl" or clone_type == "wget" then
     local base = repo_url:gsub("%.git$", "")
-    local zip_url = base .. "/archive/" .. branch .. ".zip"
+    local zip_url = base .. "/archive/" .. urlencode_path(branch) .. ".zip"
 
     if clone_type == "curl" then
       return { "curl", "-L", "--fail", "--max-time", tostring(ARCHIVE_TIMEOUT_S), "-o", output_dir .. ".zip", zip_url }

@@ -10,6 +10,8 @@
 ---@class GitlabCloneCommandBuilder : CloneCommandBuilderModule
 local M = {}
 
+local urlencode_path = require("reposcope.utils.encoding").urlencode_path
+
 -- SEC-21: see the GitHub clone_command's own note -- an archive download can
 -- be bounded with a single flag without imposing a byte-limit a real repo
 -- archive could legitimately exceed.
@@ -31,7 +33,7 @@ function M.build_command(clone_type, repo_url, output_dir, branch)
     owner, repo = repo_url:match("^https?://[^/]+/(.+)/([^/]+)%.git$")
   end
   repo = repo or repo_url:match("([^/]+)%.git$") or output_dir:match("([^/]+)$")
-  if not branch or branch == "" then branch = "HEAD" end
+  branch = (branch and branch ~= "") and urlencode_path(branch) or "HEAD"
 
   if clone_type == "curl" or clone_type == "wget" then
     local zip_url = html

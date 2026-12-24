@@ -8,6 +8,8 @@
 ---@class CodebergReadmeUrlBuilder : ReadmeUrlBuilderModule
 local M = {}
 
+local urlencode_path = require("reposcope.utils.encoding").urlencode_path
+
 ---Returns both the raw content and API URLs for a given repository README.
 ---@param owner string Codeberg owner (user or org)
 ---@param repo? string Repository name
@@ -16,7 +18,7 @@ local M = {}
 function M.get_urls(owner, repo, branch)
   assert(type(owner) == "string" and owner ~= "", "Invalid owner")
   assert(type(repo) == "string" and repo ~= "", "Invalid repository name")
-  branch = branch or "main"
+  branch = urlencode_path(branch or "main")
 
   local hosts = require("reposcope.providers.urls").hosts("codeberg")
   local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/raw/branch/" .. branch .. "/README.md"

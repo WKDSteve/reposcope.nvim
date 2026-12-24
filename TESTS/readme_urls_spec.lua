@@ -64,6 +64,24 @@ return function(H)
     )
   end
 
+  -- A branch is data, not a part of the address ---------------------------------
+  -- Git allows all of these in a branch name. Unencoded, `#` cut the address there and the README was never found.
+  do
+    local branch, encoded = "für/a&b#1+{x,y}%41", "f%C3%BCr/a%26b%231%2B%7Bx%2Cy%7D%2541"
+    local gh = github.get_urls("o", "r", branch)
+    H.eq(gh.raw, "https://raw.githubusercontent.com/o/r/" .. encoded .. "/README.md", "GitHub, raw")
+    H.eq(gh.api, "https://api.github.com/repos/o/r/readme?ref=" .. encoded, "GitHub, API")
+    local gl = gitlab.get_urls("o", "r", branch)
+    H.eq(gl.raw, "https://gitlab.com/o/r/-/raw/" .. encoded .. "/README.md", "GitLab, raw")
+    H.contains(gl.api, "ref=" .. encoded:gsub("/", "%%2F"), "GitLab, API")
+    local cb = codeberg.get_urls("o", "r", branch)
+    H.eq(cb.raw, "https://codeberg.org/o/r/raw/branch/" .. encoded .. "/README.md", "Codeberg, raw")
+    H.contains(cb.api, "?ref=" .. encoded, "Codeberg, API")
+
+    local blob = github.get_urls("https://github.com/o/r/blob/fix%231/README.md")
+    H.eq(blob.raw, "https://raw.githubusercontent.com/o/r/fix%231/README.md", "a blob URL is not encoded twice")
+  end
+
   -- Bad input is refused, not silently turned into a broken URL -----------------
   for _, provider in ipairs({ github, gitlab, codeberg }) do
     ---@diagnostic disable-next-line: param-type-mismatch
