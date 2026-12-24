@@ -167,6 +167,8 @@ end
 function _G.stand_ins(programs)
   local fake = require("testing.fake_programs").new(programs)
   vim.env.PATH = fake:path()
+  -- lib.nvim remembers per name whether a program was found: an answer from the old PATH would stand
+  require("lib.nvim.cross.executable").clear()
   local path = _G.root .. "/TESTS/sheets/fixtures/stand_in_paths.lua"
   local chunk = assert(load(table.concat(vim.fn.readfile(path), "\n"), "=reposcope_stand_in_paths"))
   chunk(fake.dir, fake.names)
