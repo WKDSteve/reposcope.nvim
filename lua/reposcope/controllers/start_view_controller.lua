@@ -24,6 +24,7 @@ local favorites_state = require("reposcope.state.favorites_state")
 local repository_cache = require("reposcope.cache.repository_cache")
 local readme_cache = require("reposcope.cache.readme_cache")
 local list_controller = require("reposcope.controllers.list_controller")
+local forget_filter_and_sort = require("reposcope.ui.prompt.prompt_input").forget_filter_and_sort
 local notify = require("reposcope.utils.debug").notify
 
 ---@private
@@ -58,6 +59,7 @@ function M.show_favorites_if_any()
 
   repository_cache.set({ total_count = #items, items = items }, true)
   repository_cache.origin = "favorites"
+  forget_filter_and_sort()
   -- A new result set starts at its first entry. The row the former search had
   -- selected (kept across close/open) may not exist among the favorites, and
   -- then no README was previewed at all.

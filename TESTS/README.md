@@ -98,7 +98,7 @@ each file in its own nvim (`isolated = "file"`).
 | `config_options_spec.lua` | `get_option`'s four computed answers (`request_tool`, `clone`, `logfile_path`, `cache_dir`) and the derived cache paths |
 | `state_spec.lua` | the request registry's two-phase gate, the prompt's per-field text, and `ui_state`'s handles/invocation/reset surface |
 | `session_state_spec.lua` | `:Reposcope session save\|restore\|clear` end to end, including a corrupt and a wrongly-typed session file |
-| `new_search_spec.lua` | a new search forgets the filter and sort mode, a refresh of the same search and a restored session apply theirs |
+| `new_search_spec.lua` | a new search, the start view and a provider switch forget the filter and sort mode, a refresh of the same search and a restored session apply theirs |
 | `filter_and_sort_spec.lua` | filter and sort mode act together: undoing one keeps the other |
 | `query_stats_spec.lua` | the persisted search-frequency counters and their stable ranking |
 | `favorites_state_spec.lua` | persisted favorites: load/toggle, and that a corrupt favorites.json is backed up rather than silently discarded |

@@ -126,7 +126,8 @@ no network call, first entry's preview already warm. Without favorites, you
 get the plain empty prompt. `:Reposcope favorites clear` takes that list along
 (the list on screen as well), so the next `:Reposcope start` of the same
 session is the empty prompt too, not the favorites just cleared; the results
-of a real search stay. In other words, favorites function as a
+of a real search stay. The filter and sort mode of the last search do not
+apply to that list and are forgotten when it is shown. In other words, favorites function as a
 lightweight, always-on alternative to session save/restore for the
 repositories you actually care to keep coming back to, while sessions cover
 the exact *search* you were mid-way through.

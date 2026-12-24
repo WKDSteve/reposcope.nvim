@@ -31,19 +31,23 @@ local prompt_input = require("reposcope.ui.prompt.prompt_input")
 local filter_repos = require("reposcope.ui.actions.filter_repos")
 local sort_prompt = require("reposcope.ui.actions.sort_prompt")
 local provider_controller = require("reposcope.controllers.provider_controller")
+local repository_cache = require("reposcope.cache.repository_cache")
 
 ---Gathers the current search context and writes it to the session file,
 --- overwriting any previous session.
 ---@return boolean success
 function M.save()
+  -- The favorites of the start view are not the results of `query`: neither are their filter and sort mode.
+  local of_search = repository_cache.origin ~= "favorites"
+
   ---@type SessionData
   local data = {
     provider = provider_controller.get_active_provider(),
     fields = prompt_config.get_fields(),
     input = vim.deepcopy(prompt_state.input),
     query = prompt_input.get_last_query(),
-    filter_text = filter_repos.get_current_filter(),
-    sort_mode = sort_prompt.get_current_sort(),
+    filter_text = of_search and filter_repos.get_current_filter() or "",
+    sort_mode = of_search and sort_prompt.get_current_sort() or "relevance",
   }
 
   local path = get_session_path()

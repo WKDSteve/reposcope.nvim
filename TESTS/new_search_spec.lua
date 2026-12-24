@@ -39,6 +39,12 @@ return function(H)
         request = function(_, url, callback) requests[#requests + 1] = { url = url, answer = callback } end,
       },
       ["reposcope.state.query_stats"] = { record = function() end },
+      ["reposcope.state.favorites_state"] = {
+        list = function()
+          return { { owner = "f", name = "fav", description = "lua" }, { owner = "f", name = "other" } }
+        end,
+        clear_all = function() end,
+      },
     }, {
       "reposcope.providers.github.repositories.repository_fetcher",
       "reposcope.providers.github.repositories.repository_manager",
@@ -51,6 +57,7 @@ return function(H)
       "reposcope.ui.actions.sort_prompt",
       "reposcope.ui.prompt.prompt_input",
       "reposcope.state.session_state",
+      "reposcope.controllers.start_view_controller",
     }, function()
       config.options.provider = "github"
       prompt_config.set_fields({ "keywords" })
@@ -63,6 +70,7 @@ return function(H)
         sort = require("reposcope.ui.actions.sort_prompt"),
         input = require("reposcope.ui.prompt.prompt_input"),
         session = require("reposcope.state.session_state"),
+        start_view = require("reposcope.controllers.start_view_controller").show_favorites_if_any,
       }
       ---Answers the last request and lets the scheduled part of the search run.
       function m.answer(body)
@@ -79,6 +87,12 @@ return function(H)
         local names = vim.tbl_map(function(repo) return repo.name end, cache.get().items)
         return table.concat(names, ",") .. "|" .. m.filter.get_current_filter() .. "|" .. m.sort.get_current_sort()
       end
+      ---What `session save` writes: query, filter and sort mode.
+      function m.saved()
+        m.session.save()
+        local data = vim.json.decode(H.read(config.get_session_path()))
+        return data.query .. "|" .. data.filter_text .. "|" .. data.sort_mode
+      end
       ---A search for `light`, filtered and sorted.
       function m.narrowed()
         m.enter("light")
@@ -91,6 +105,7 @@ return function(H)
     end)
   end
 
+  require("reposcope.bindings.usrcmds")
   local ok, err = pcall(function()
     -- Another text ------------------------------------------------------------
     with_search(function(m)
@@ -143,6 +158,32 @@ return function(H)
       H.eq(m.view(), "lamp,ember,torch||relevance", "with the favorites on screen it is no refresh")
     end)
 
+    -- The start view replaces the results: the filter and sort mode go with them ----
+    with_search(function(m)
+      m.narrowed()
+      m.start_view()
+      H.eq(m.view(), "fav,other||relevance", "the favorites come without the filter and sort mode of the search")
+      H.eq(m.saved(), "light||relevance", "and a session saved now has the search without them")
+
+      m.filter.apply_filter("lua")
+      m.sort.apply_sort("name")
+      H.eq(m.view(), "fav|lua|name", "the favorites can be filtered and sorted themselves")
+      H.eq(m.saved(), "light||relevance", "which is nothing of the search a session runs again")
+
+      vim.cmd("Reposcope favorites clear")
+      H.eq(m.view(), "||relevance", "clearing the favorites takes their filter and sort mode along")
+      m.enter("light")
+      m.answer()
+      H.eq(m.view(), "lamp,ember,torch||relevance", "so the search does not get them")
+    end)
+
+    -- So does another provider in setup(), which drops the results ------------
+    with_search(function(m)
+      m.narrowed()
+      require("reposcope.init").setup({ provider = "gitlab", keymaps = false, hover = false })
+      H.eq(m.view(), "||relevance", "results, filter and sort mode are gone together")
+    end)
+
     -- A restored session ------------------------------------------------------
     with_search(function(m)
       m.enter("light")
@@ -172,6 +213,7 @@ return function(H)
   end)
 
   ui_state.set_closed(saved.closed)
+  config.setup({})
   config.get_session_path = saved.path_fn
   config.options.provider = saved.provider
   prompt_config.set_fields(saved.fields)
