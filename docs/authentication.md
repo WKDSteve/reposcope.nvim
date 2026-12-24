@@ -30,3 +30,11 @@ require("reposcope").setup({
 This ensures the token is correctly passed to internal request handlers, regardless of how Neovim was started.
 
 If you do not set a token, `curl` or `wget` will still work — but you may hit GitHub's anonymous rate limits.
+
+---
+
+## Own instances
+
+With `providers.<name>.base_url` set, the token is **not** sent to that address
+unless `providers.<name>.send_token = true` is set beside it and the address is
+`https://`. See [configuration.md](configuration.md#own-instances).

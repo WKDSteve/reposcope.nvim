@@ -38,6 +38,16 @@ Gitea-based API.
   `providers/codeberg/entrypoint.lua`
 - **Config:** `provider = "codeberg"`, `codeberg_token`
 
+## Own instances (GitHub Enterprise Server, self-hosted GitLab, Forgejo)
+
+`providers.<name>.base_url` moves every address of a provider to another host.
+The token stays behind unless `providers.<name>.send_token = true`.
+
+- **Module:** `providers/urls.lua` (`M.hosts`, `M.parse_base`,
+  `M.may_send_token`), `network/clients/http_client.lua`
+- **Config:** `providers.<name>.base_url`, `providers.<name>.send_token`; see
+  [configuration.md](../configuration.md#own-instances)
+
 ## `:Reposcope providers` – list available/active providers
 
 Prints every registered provider (`github`, `gitlab`, `codeberg`) with the

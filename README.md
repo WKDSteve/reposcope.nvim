@@ -30,6 +30,14 @@ for your searches. Maintaining what you've already cloned (a multi-repo git
 dashboard, bulk fetch/pull) is [gitsuite.nvim](https://github.com/WKDSteve/gitsuite.nvim)'s
 `:Git dashboard`.
 
+GitHub Enterprise Server, a self-hosted GitLab or a Forgejo works too: set
+`providers.<name>.base_url`. **Your token does not follow.** Whatever is in
+`github_token`/`GITHUB_TOKEN`, `gitlab_token`/`GITLAB_TOKEN` or
+`codeberg_token`/`CODEBERG_TOKEN` is sent to the public host only; it goes to
+the address you set when, and only when, you also set
+`providers.<name>.send_token = true` in `setup()` and the address is `https://`.
+See [own instances](docs/configuration.md#own-instances).
+
 ---
 
 ## Around it

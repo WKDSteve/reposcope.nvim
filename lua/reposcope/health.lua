@@ -133,6 +133,24 @@ function M.check()
   end
 
   ---------------------------------------------------------------------------
+  -- Own instances (`providers.<name>.base_url`) and what happens to the token
+  ---------------------------------------------------------------------------
+  local urls = require("reposcope.providers.urls")
+  for _, provider in ipairs(urls.NAMES) do
+    local problem, base = urls.problem(provider), urls.override(provider)
+    if problem then
+      health.error(problem, { "Nothing is requested from " .. provider .. " until this is fixed" })
+    elseif base then
+      local sent, reason = urls.may_send_token(provider, urls.api(provider) .. "/")
+      if sent then
+        health.ok(("%s is at %s; its token is sent there (send_token)"):format(provider, base))
+      else
+        health.info(("%s is at %s; its token is not sent there: %s"):format(provider, base, reason))
+      end
+    end
+  end
+
+  ---------------------------------------------------------------------------
   -- Prompt field configuration
   ---------------------------------------------------------------------------
   local prompt_issues = require("reposcope.ui.prompt.prompt_config").issues()

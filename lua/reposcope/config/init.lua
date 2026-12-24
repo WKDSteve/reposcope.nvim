@@ -200,6 +200,18 @@ function M.setup(opts)
   end
   cfg.setup(opts)
 
+  -- Said here, at setup(), and not first by a failing search.
+  local urls = require("reposcope.providers.urls")
+  for _, provider in ipairs(urls.NAMES) do
+    local problem = urls.problem(provider)
+    if problem then
+      require("reposcope.utils.debug").notify(
+        ("[reposcope] %s. Nothing is requested from %s until this is fixed."):format(problem, provider),
+        4
+      )
+    end
+  end
+
   -- Prompt fields must always be normalized
   set_prompt_fields(M.options.prompt_fields)
 end
