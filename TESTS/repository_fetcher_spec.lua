@@ -432,5 +432,30 @@ return function(H)
     end
   end
 
+  ---------------------------------------------------------------------------
+  -- GitLab: a project in a subgroup
+  ---------------------------------------------------------------------------
+  with_fetcher(
+    GITLAB,
+    function(req)
+      req.callback(vim.json.encode({
+        { path = "project", namespace = { path = "sub", full_path = "group/sub" }, description = "a/b: c" },
+      }))
+    end,
+    function(fetcher)
+      fetcher.fetch_repositories("q", function() end, function() error("must not fail") end)
+      local item, row = cache.get().items[1], cache.get_list()[1]
+      H.eq(item.owner.login, "group/sub", "the owner is the whole path of the namespace")
+      H.contains(
+        require("reposcope.providers.gitlab.readme.readme_urls").get_urls(item.owner.login, item.name, "main").raw,
+        "/group/sub/project/-/raw/main/",
+        "so the README is asked for where it is"
+      )
+      local owner, name = cache.parse_line(row)
+      H.eq(owner, "group/sub", "and the row reads back as the same owner")
+      H.eq(name, "project", "and name")
+    end
+  )
+
   cache.clear()
 end

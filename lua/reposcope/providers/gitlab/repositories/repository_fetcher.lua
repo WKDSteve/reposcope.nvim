@@ -61,7 +61,9 @@ local function _normalize(project)
     -- `.git`-suffixed clone URL (not `web_url`) so clone_command.lua can
     -- reliably parse owner/repo back out of it for zip-archive downloads
     html_url = _denull(project.http_url_to_repo) or _denull(project.web_url),
-    owner = { login = namespace and namespace.path or "" },
+    -- `path` is the last part only: a project in a subgroup (`group/sub/project`) would get the README and the web
+    -- page of `sub/project`, which is nobody's or somebody else's.
+    owner = { login = namespace and (_denull(namespace.full_path) or namespace.path) or "" },
     default_branch = _denull(project.default_branch),
     stargazers_count = _denull(project.star_count),
     -- GitLab projects have no `updated_at`; `last_activity_at` is the closest
