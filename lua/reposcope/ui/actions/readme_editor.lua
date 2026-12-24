@@ -65,7 +65,7 @@ function M.open_editor()
     return
   end
 
-  local lines = vim.split(content, "\n")
+  local lines = require("reposcope.utils.text").split_lines(content)
 
   -- The name may be taken: by this README, opened before, or by that of another owner's repository of the same name.
   -- What is in there may have been edited, so it is never written over.

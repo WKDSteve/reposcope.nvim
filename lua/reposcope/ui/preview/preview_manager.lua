@@ -56,7 +56,7 @@ function M.update_preview(owner, repo_name)
     return
   end
 
-  M.inject_content(buf, vim.split(content, "\n", { plain = true }), "markdown")
+  M.inject_content(buf, require("reposcope.utils.text").split_lines(content), "markdown")
 end
 
 --- Injects arbitrary content into the specified buffer and applies the given filetype.

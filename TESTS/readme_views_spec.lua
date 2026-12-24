@@ -278,4 +278,31 @@ return function(H)
     local ok = pcall(viewer.close_viewer)
     H.ok(ok, "closing a viewer that is not open is harmless")
   end)
+
+  -- A README with Windows line ends.
+  for _, action in ipairs({ "readme_viewer", "readme_editor" }) do
+    with_action(
+      { selected = REPO, content = "# A\r\n\r\nb\r\n", ram = "# A\r\n\r\nb\r\n" },
+      "reposcope.ui.actions." .. action,
+      function(module)
+        (module.open_viewer or module.open_editor)()
+        local buf = buffers_named("reposcope://README.md")[1]
+        H.eq(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "|"), "# A||b|", action .. " shows no ^M")
+        vim.api.nvim_buf_delete(buf, { force = true })
+      end
+    )
+  end
+
+  local shown = vim.api.nvim_create_buf(false, true)
+  local saved_preview = ui_state.buffers.preview
+  ui_state.buffers.preview = shown
+  ui_state.set_closed(false)
+  H.with_stubs(
+    { ["reposcope.cache.readme_cache"] = { get = function() return "# A\r\nb" end } },
+    { "reposcope.ui.preview.preview_manager" },
+    function() require("reposcope.ui.preview.preview_manager").update_preview("o", "r") end
+  )
+  H.eq(table.concat(vim.api.nvim_buf_get_lines(shown, 0, -1, false), "|"), "# A|b", "nor does the preview")
+  ui_state.buffers.preview = saved_preview
+  vim.api.nvim_buf_delete(shown, { force = true })
 end
