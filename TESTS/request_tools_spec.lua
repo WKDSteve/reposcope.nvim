@@ -303,7 +303,7 @@ return function(H)
 
   -- An empty token must not create a bogus `GITHUB_TOKEN=` entry.
   do
-    local _, spawn = spawn_recorder(OK)
+    local spawned, spawn = spawn_recorder(OK)
     local _, metrics = metrics_recorder(false)
     local env_calls, env = env_recorder()
 
@@ -318,6 +318,10 @@ return function(H)
 
       require("reposcope.network.request_tools.gh").request("GET", "https://api.github.com/x", function() end)
       H.eq(env_calls[1], nil, "no token means no environment override at all")
+
+      -- Only the API host itself is cut off, not the start of a longer host name.
+      require("reposcope.network.request_tools.gh").request("GET", "https://api.github.com.example/x", function() end)
+      H.eq(spawned[2].argv[3], "https://api.github.com.example/x", "a host that starts like the API's is left whole")
 
       config.options.github_token = original_token
     end)

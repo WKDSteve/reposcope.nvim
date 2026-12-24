@@ -119,10 +119,14 @@ local function is_valid_url(url) return type(url) == "string" and url:match("^ht
 --- even when the request carries credentials — it does not honor them the way
 --- `api.github.com` does — so for those the raw attempt is a process spawn
 --- that cannot succeed, paid on every list step. The API is the only path that
---- works, so take it directly.
+--- works, so take it directly. An own instance (`providers.github.base_url`)
+--- answers its raw route with a redirect or a login page, never reliably with
+--- the file, so it is asked through the API as well.
 ---@param repo Repository
 ---@return boolean
-local function needs_api(repo) return repo.private == true end
+local function needs_api(repo)
+  return repo.private == true or require("reposcope.providers.urls").override("github") ~= nil
+end
 
 ---Fetches and caches (RAM + file) `repo`'s README in the background, without
 --- touching the preview window or `request_state` — for pre-caching upcoming

@@ -19,6 +19,9 @@ require("reposcope").setup({
   github_token = os.getenv("GITHUB_TOKEN"), -- If higher API limits are needed set the token here. If that doesn't work: see docs/authentication.md
   gitlab_token = os.getenv("GITLAB_TOKEN"),     -- Same as github_token, for provider = "gitlab"
   codeberg_token = os.getenv("CODEBERG_TOKEN"), -- Same as github_token, for provider = "codeberg"
+  providers = {                             -- Own instances, see below; the token is not sent there unless send_token = true
+    gitlab = { base_url = "https://git.example.org", send_token = false },
+  },
   results_limit = 25,                       -- Maximum number of search results per query
   hover = true,                             -- Register the hover.nvim source; no-op without hover.nvim (see docs/hover.md)
   keymaps = {
@@ -61,7 +64,8 @@ typed as `ConfigOptions` in
 | `github_token` | `string` | `$GITHUB_TOKEN` or `""` | GitHub personal access token; raises the API rate limit and is required for the `gh` backend |
 | `gitlab_token` | `string` | `$GITLAB_TOKEN` or `""` | GitLab personal access token, used when `provider = "gitlab"` |
 | `codeberg_token` | `string` | `$CODEBERG_TOKEN` or `""` | Codeberg personal access token, used when `provider = "codeberg"` |
-| `providers` | `table` | `{ github = { base_url = "" }, gitlab = {...}, codeberg = {...} }` | Per provider, `base_url` moves search, README, clone archive and browser URLs to another host (GitHub Enterprise, self-hosted GitLab/Forgejo, a local fake server); `""` keeps the public host. The environment variable `REPOSCOPE_<PROVIDER>_BASE_URL` (e.g. `REPOSCOPE_GITLAB_BASE_URL`) does the same when the option is empty. The `gh` request tool always talks to `GH_HOST`, not to this |
+| `providers.<name>.base_url` | `string` | `""` | Per provider (`github`, `gitlab`, `codeberg`): another host for search, README, clone archive and browser page; `""` keeps the public one. The environment variable `REPOSCOPE_<NAME>_BASE_URL` (e.g. `REPOSCOPE_GITLAB_BASE_URL`) does the same when the option is empty. See [Own instances](#own-instances) |
+| `providers.<name>.send_token` | `boolean` | `false` | Send this provider's token to the `base_url` beside it as well. Without it the token goes to the public host only. See [Own instances](#own-instances) |
 | `results_limit` | `number` | `25` | Maximum number of search results requested per query |
 | `hover` | `boolean` | `true` | Register a [hover.nvim](https://github.com/WKDSteve/hover.nvim) source so `owner/repo` under the cursor previews that repository's cached README. An explicit `:Hover show` on an uncached `owner/repo` also fetches and caches its README (GitHub only); nothing is fetched automatically. A no-op without hover.nvim; see [hover.md](hover.md) |
 | `layout` | `string` | `"default"` | UI layout style; only `"default"` is implemented, `setup()` reports any other value and keeps the default |
@@ -85,6 +89,70 @@ typed as `ConfigOptions` in
 > `provider = "gitlab"` or `provider = "codeberg"`, every non-empty prompt
 > field is joined into one plain search string instead of being applied as a
 > scoped filter.
+
+---
+
+## Own instances
+
+`providers.<name>.base_url` moves a provider to a server of your own: `github`
+to a GitHub Enterprise Server, `gitlab` to a self-hosted GitLab, `codeberg` to
+a Forgejo or Gitea.
+
+```lua
+require("reposcope").setup({
+  provider = "gitlab",
+  request_tool = "curl",
+  gitlab_token = os.getenv("MY_GITLAB_TOKEN"),
+  providers = {
+    gitlab = {
+      base_url = "https://git.example.org", -- without the API path
+      send_token = true,                    -- only if gitlab_token is meant for that server
+    },
+  },
+})
+```
+
+**What happens to the token.** A token configured here, or found in
+`GITHUB_TOKEN`, `GITLAB_TOKEN` or `CODEBERG_TOKEN`, was issued for the public
+host. It is never sent to another address unless you say so:
+
+- Without `send_token = true` requests to a `base_url` carry no token at all.
+- `send_token = true` sends the token of that provider, and only that one, to
+  the `base_url` that stands beside it in `setup()`. An address that comes from
+  `REPOSCOPE_<NAME>_BASE_URL` never gets a token.
+- Only over `https://`. An `http://` address is asked without the token, also
+  on `127.0.0.1`.
+- Only to exactly that host and port. Requests with a token do not follow
+  redirects; downloads of a clone archive follow them and carry no token.
+- `gh` is not used for a `base_url` (it would attach whatever login it holds
+  for that host): requests go through `curl`, and `clone.type = "gh"` clones
+  with `git`. `wget` never sends a token, as before.
+
+What `git`, `curl` and `wget` do by themselves with *their* per-host settings (a
+git credential helper, `~/.netrc`, `~/.curlrc`) is up to those. `GH_HOST` is
+`gh`'s own setting too: with no `base_url`, `gh` requests go to the host it names.
+`:checkhealth reposcope` says for every moved provider whether its token is sent.
+
+**Accepted values.** `https://` or `http://`, a host, optionally a port and a
+path (an instance below `https://example.org/git`). Anything else (another
+scheme, credentials in the URL, spaces, line breaks, a query) is reported by
+`setup()`, and nothing is requested from that provider until it is fixed: it
+does not fall back to the public host, which would send it your search text.
+
+| Provider | API | README |
+| --- | --- | --- |
+| `github` | `<base_url>/api/v3` | API only; Enterprise answers its raw route with a redirect |
+| `gitlab` | `<base_url>/api/v4` | `<base_url>/<group>/<project>/-/raw/...`, then the API |
+| `codeberg` | `<base_url>/api/v1` | `<base_url>/<owner>/<repo>/raw/branch/...`, then the API |
+
+**Not supported:** GitHub Enterprise Cloud with data residency (`*.ghe.com`,
+whose API is on a host of its own), an API or raw host that is not below the
+`base_url`, more than one instance per provider, a private certificate
+authority other than through `curl`'s own configuration, and archive downloads
+(`clone.type = "curl"`/`"wget"`) of repositories that need a login.
+
+READMEs of an own instance are cached apart from those of the public host.
+Favorites and saved sessions are not: they keep the address they were made with.
 
 ---
 

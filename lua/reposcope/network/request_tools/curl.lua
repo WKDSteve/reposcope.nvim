@@ -72,6 +72,9 @@ function M.request(method, url, callback, headers, debug, context, uuid)
   if #config > 0 then
     argv[#argv + 1] = "-K"
     argv[#argv + 1] = "-"
+    -- A `location` in the user's ~/.curlrc would carry a custom header such as
+    -- PRIVATE-TOKEN on to whatever host a redirect names.
+    argv[#argv + 1] = "--no-location"
   end
   for _, a in ipairs(args) do
     argv[#argv + 1] = a

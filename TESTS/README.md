@@ -121,6 +121,9 @@ each file in its own nvim (`isolated = "file"`).
 | | |
 | --- | --- |
 | `query_builder_spec.lua` | prompt input to each forge's search syntax, and that a malformed input is an empty query rather than a crash |
+| `provider_urls_spec.lua` | the central base URLs, their override by option and environment, and the guard against a hard-wired host elsewhere |
+| `provider_base_url_spec.lua` | which `base_url` is accepted, that an unusable one asks nobody, and the places that must know the host: caches, browser page, clone archive, health |
+| `provider_token_spec.lua` | that no token leaves for an address the user did not approve: per provider and request tool, over argv, stdin and environment |
 | `readme_urls_spec.lua` | the three providers' README URL builders (raw host vs. API endpoint) |
 | `repository_fetcher_spec.lua` | all three search fetchers: the URL, and every response branch (transport error, undecodable body, wrong shape, empty result set, success incl. normalization) |
 | `readme_fetcher_spec.lua` | all three README fetchers: both routes, the base64 decode, and each refusal |

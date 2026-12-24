@@ -22,13 +22,19 @@ local ARCHIVE_TIMEOUT_S = 300
 ---@param branch? string The repository's default branch; nil means GitLab's HEAD archive
 ---@return string[]
 function M.build_command(clone_type, repo_url, output_dir, branch)
-  -- owner/repo, derived from the .git clone URL
-  local owner, repo = repo_url:match("^https?://[^/]+/(.+)/([^/]+)%.git$")
+  local html = require("reposcope.providers.urls").html("gitlab")
+  -- owner/repo, derived from the .git clone URL; an own instance may live below a path
+  local owner, repo
+  if html ~= "" and vim.startswith(repo_url, html .. "/") then
+    owner, repo = repo_url:sub(#html + 2):match("^(.+)/([^/]+)%.git$")
+  else
+    owner, repo = repo_url:match("^https?://[^/]+/(.+)/([^/]+)%.git$")
+  end
   repo = repo or repo_url:match("([^/]+)%.git$") or output_dir:match("([^/]+)$")
   if not branch or branch == "" then branch = "HEAD" end
 
   if clone_type == "curl" or clone_type == "wget" then
-    local zip_url = require("reposcope.providers.urls").html("gitlab")
+    local zip_url = html
       .. "/"
       .. (owner and (owner .. "/") or "")
       .. repo
