@@ -27,6 +27,7 @@ return function(H)
     H.with_stubs({
       ["reposcope.controllers.provider_controller"] = {
         get_active_provider = function() return env.provider or "github" end,
+        build_query = function() return env.built or "" end,
         search_repositories = function(query, on_success)
           env.searched[#env.searched + 1] = query
           if on_success then on_success() end
@@ -162,6 +163,21 @@ return function(H)
       H.eq(#env.searched, 1, "the query is re-run")
       H.eq(#env.sorted, 0, "but the default sort is not re-applied")
       H.eq(#env.filtered, 0, "and neither is an empty filter")
+    end)
+
+    -------------------------------------------------------------------------
+    -- A session saved while the fields of a query had no fixed order
+    -------------------------------------------------------------------------
+    with_session({ query = "topic:cli lsp  language:lua", built = "lsp language:lua topic:cli" }, function(session, env)
+      session.save()
+      session.restore()
+      H.eq(env.searched[1], "lsp language:lua topic:cli", "runs in the order <CR> on the restored prompt has")
+      H.eq(env.remembered, env.searched[1], "so that <CR> refreshes it")
+    end)
+    with_session({ query = "lsp language:lua", built = "lsp language:lua topic:cli" }, function(session, env)
+      session.save()
+      session.restore()
+      H.eq(env.searched[1], "lsp language:lua", "a prompt typed on after the search does not change the saved one")
     end)
 
     -------------------------------------------------------------------------
