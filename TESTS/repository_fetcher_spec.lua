@@ -391,5 +391,46 @@ return function(H)
     end)
   end
 
+  ---------------------------------------------------------------------------
+  -- JSON null where the forge usually has a value, and a description with line breaks
+  ---------------------------------------------------------------------------
+  for _, case in ipairs({
+    {
+      module = GITHUB,
+      body = '{"items":[{"name":"n","owner":null,"description":"a\\n\\nb\\u0000c","default_branch":null}]}',
+      empty = '{"items":null}',
+    },
+    {
+      module = GITLAB,
+      body = '[{"path":"n","namespace":null,"description":"a\\r\\nb\\u0000c","default_branch":null}]',
+    },
+    {
+      module = CODEBERG,
+      body = '{"data":[{"name":"n","owner":null,"clone_url":null,"html_url":"https://x/n",'
+        .. '"description":"a\\n\\nb\\u0000c","default_branch":null}]}',
+      empty = '{"data":null}',
+    },
+  }) do
+    with_fetcher(case.module, function(req) req.callback(case.body, nil) end, function(fetcher)
+      local succeeded = false
+      fetcher.fetch_repositories("q", function() succeeded = true end, function() end)
+      H.drain()
+      H.ok(succeeded, case.module .. ": a null field does not end the search")
+      local item = cache.get().items[1]
+      H.eq(item.owner.login, "Unknown", "a null owner gets the placeholder")
+      H.eq(item.default_branch, nil, "a null branch is none, so the README is looked for on the default one")
+      H.eq(item.html_url ~= vim.NIL, true, "no null is handed on as an address")
+      H.eq(item.description, "a b c", "a description is one line: a buffer line holds no line break")
+      H.eq(cache.get_list()[1], "Unknown/n: a b c", "and so is the row")
+    end)
+    if case.empty then
+      with_fetcher(case.module, function(req) req.callback(case.empty, nil) end, function(fetcher)
+        local failed = false
+        fetcher.fetch_repositories("q", function() end, function() failed = true end)
+        H.ok(failed, case.module .. ": a null result list is a failed search, not a raised error")
+      end)
+    end
+  end
+
   cache.clear()
 end

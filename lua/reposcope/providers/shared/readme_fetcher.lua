@@ -59,8 +59,8 @@ function S.new(name)
         return
       end
 
-      local ok, decoded = pcall(vim.json.decode, response)
-      if not ok or not decoded or not decoded.content then
+      local ok, decoded = pcall(vim.json.decode, response, { luanil = { object = true } })
+      if not ok or type(decoded) ~= "table" or type(decoded.content) ~= "string" then
         cb(false, nil, "Invalid JSON or missing content")
         return
       end

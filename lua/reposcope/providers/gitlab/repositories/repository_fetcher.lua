@@ -54,13 +54,14 @@ end
 ---@param project table
 ---@return Repository
 local function _normalize(project)
+  local namespace = _denull(project.namespace)
   return {
     name = project.path,
     description = project.description or "",
     -- `.git`-suffixed clone URL (not `web_url`) so clone_command.lua can
     -- reliably parse owner/repo back out of it for zip-archive downloads
     html_url = _denull(project.http_url_to_repo) or _denull(project.web_url),
-    owner = { login = project.namespace and project.namespace.path or "" },
+    owner = { login = namespace and namespace.path or "" },
     default_branch = _denull(project.default_branch),
     stargazers_count = _denull(project.star_count),
     -- GitLab projects have no `updated_at`; `last_activity_at` is the closest
