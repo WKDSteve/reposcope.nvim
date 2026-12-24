@@ -39,26 +39,33 @@ local favorite_hl_defined = false
 M.highlighted_line = 1
 
 -- List of available test layouts --- LAYOUTS!
-M.Layouts = {
-  Normal = {
+M.Layouts = { Normal = {}, Compact = {}, Fullscreen = {} }
+
+---Re-derives the layouts from `ui_config`, which every UI open re-derives from the editor. Computed once at load, the
+--- list kept the size the editor had when the plugin was loaded, beside a background and a preview of the current one.
+---@return nil
+local function recompute_layouts()
+  M.Layouts.Normal = {
     row = math.floor(ui_config.row + prompt_config.height + 1),
     col = math.floor(ui_config.col + 1),
     width = math.floor((ui_config.width / 2) - 1),
     height = math.floor(ui_config.height - prompt_config.height - 2),
-  },
-  Compact = {
+  }
+  M.Layouts.Compact = {
     row = math.floor(ui_config.row + 1),
     col = math.floor(ui_config.col + 1),
     width = math.floor((ui_config.width / 2.5) - 1),
     height = math.floor(ui_config.height - prompt_config.height - 4),
-  },
-  Fullscreen = {
+  }
+  M.Layouts.Fullscreen = {
     row = 0,
     col = 0,
     width = math.floor(vim.o.columns),
     height = math.floor(vim.o.lines),
-  },
-}
+  }
+end
+
+recompute_layouts()
 
 ---Opens list window, ensures the list window and buffer are created and initialized
 ---@return boolean True if the list window is ready, false otherwise
@@ -79,6 +86,7 @@ function M.open_window()
     vim.bo[ui_state.buffers.list].modifiable = false
     vim.bo[ui_state.buffers.list].bufhidden = "wipe"
 
+    recompute_layouts()
     ui_state.windows.list = nvim_open_win(buf, false, { -- NOTE: LAYOUTS!
       relative = "editor",
       row = M.Layouts.Normal.row,
