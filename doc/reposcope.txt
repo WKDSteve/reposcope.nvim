@@ -49,6 +49,9 @@ Advanced setup:
     github_token = os.getenv("GITHUB_TOKEN"),
     gitlab_token = os.getenv("GITLAB_TOKEN"),     -- used when provider = "gitlab"
     codeberg_token = os.getenv("CODEBERG_TOKEN"), -- used when provider = "codeberg"
+    providers = {                  -- own instances, see |reposcope-own-instances|
+      gitlab = { base_url = "https://git.example.org", send_token = false },
+    },
     layout = "default",            -- UI layout
     prompt_fields = {
       "prefix", "owner", "keywords", "language", "topic", "stars"
@@ -118,6 +121,43 @@ To ensure the token is always available to Reposcope:
 • You may still use `curl` or `wget` as request tools without authentication,
   but this will apply GitHub's stricter anonymous
   rate limits (typically 60 requests/hour).
+
+==============================================================================
+OWN INSTANCES                                        *reposcope-own-instances*
+
+`providers.{name}.base_url` moves a provider to a server of your own: `github`
+to a GitHub Enterprise Server, `gitlab` to a self-hosted GitLab, `codeberg`
+to a Forgejo or Gitea. The environment variable `REPOSCOPE_{NAME}_BASE_URL`
+does the same when the option is empty.
+
+>lua
+  require("reposcope").setup({
+    provider = "gitlab",
+    providers = {
+      gitlab = {
+        base_url = "https://git.example.org", -- without the API path
+        send_token = true, -- only if gitlab_token is meant for that server
+      },
+    },
+  })
+<
+The token does NOT follow by itself. `github_token`, `gitlab_token`,
+`codeberg_token` and the environment variables behind them are sent to the
+public host only. `send_token = true` sends the token of that provider to the
+`base_url` beside it in `setup()`, and only over https; an address from the
+environment, or one with http://, never gets a token. Requests with a token do
+not follow redirects. `gh` is not used for a `base_url` (it would attach its
+own login): `curl` requests and `git` clones instead.
+
+Accepted is https:// or http:// with a host, optionally a port and a path. Any
+other value (another scheme, credentials in the URL, spaces, line breaks) is
+reported by `setup()`, and nothing is requested from that provider until it
+is fixed.
+
+Not supported: GitHub Enterprise Cloud with data residency (`*.ghe.com`), an
+API or raw host that is not below the `base_url`, and more than one instance
+per provider. `:checkhealth reposcope` says where each token goes. See
+`docs/configuration.md` in the repository for the details.
 
 ==============================================================================
 KEYMAPS                                                    *reposcope-keymaps*

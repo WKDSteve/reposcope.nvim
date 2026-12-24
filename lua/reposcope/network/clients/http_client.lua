@@ -17,6 +17,7 @@ local wget = require("reposcope.network.request_tools.wget")
 local get_option = require("reposcope.config").get_option
 local new_error = require("reposcope.utils.error").new_error
 local safe_call = require("reposcope.utils.error").safe_call
+local urls = require("reposcope.providers.urls")
 
 -- Per-provider config key holding that provider's API token
 local TOKEN_OPTION = {
@@ -24,6 +25,9 @@ local TOKEN_OPTION = {
   gitlab = "gitlab_token",
   codeberg = "codeberg_token",
 }
+
+-- The own instance `gh` was swapped out for, so that is said once and not per request
+local gh_swapped_for = nil
 
 ---@private
 ---@internal
@@ -62,6 +66,12 @@ function M.request(method, url, callback, headers, debug, metrics_context)
     return
   end
 
+  -- An unusable `base_url` leaves the URL without a host: say why instead of asking anyone.
+  if not url:match("^https?://") then
+    callback(nil, urls.problem(get_option("provider")) or "Not an http(s) URL")
+    return
+  end
+
   -- Resolved here, not in setup(): once per configuration, on the first request.
   require("reposcope.utils.checks").ensure_request_tool()
 
@@ -81,7 +91,22 @@ function M.request(method, url, callback, headers, debug, metrics_context)
     default_tool = "curl"
   end
 
-  local default_token = get_option(TOKEN_OPTION[provider] or "github_token")
+  -- On an own instance `gh` would attach whatever login it holds for that host,
+  -- and nothing here could keep it from doing so.
+  local own_host = provider == "github" and urls.override("github") or nil
+  if default_tool == "gh" and own_host then
+    if gh_swapped_for ~= own_host then
+      gh_swapped_for = own_host
+      require("reposcope.utils.debug").notify(
+        "[reposcope] 'gh' is not used with providers.github.base_url; falling back to 'curl'",
+        3
+      )
+    end
+    default_tool = "curl"
+  end
+
+  -- The token leaves only for a host it belongs to, or one the user approved.
+  local default_token = urls.may_send_token(provider, url) and get_option(TOKEN_OPTION[provider]) or ""
 
   -- Select request tool
   if default_tool == "gh" then

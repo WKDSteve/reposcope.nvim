@@ -17,10 +17,11 @@ local defaults = {
   codeberg_token = "", -- Codeberg authorization token (for higher request limits)
   -- Per provider: `base_url` moves the provider to another host (GitHub Enterprise, a self-hosted GitLab or
   -- Forgejo, a local fake server); "" = the public host. The env var REPOSCOPE_<NAME>_BASE_URL does the same (see providers/urls.lua).
+  -- `send_token`: the token above goes to the public host only; true also sends it to the `base_url` beside it (https only).
   providers = {
-    github = { base_url = "" },
-    gitlab = { base_url = "" },
-    codeberg = { base_url = "" },
+    github = { base_url = "", send_token = false },
+    gitlab = { base_url = "", send_token = false },
+    codeberg = { base_url = "", send_token = false },
   },
   results_limit = 25, -- Default result limit for search queries
   layout = "default", -- Default UI layout

@@ -45,7 +45,11 @@ function M.open_editor()
 
   -- Open in browser if HTML-like
   if content:match("<html>") or content:match("<head>") or content:match("<body>") or content:match("<div>") then
-    local url = require("reposcope.providers.urls").page(repo)
+    local url, err = require("reposcope.providers.urls").page(repo)
+    if not url then
+      notify("[reposcope] Cannot open the repository page: " .. err, 4)
+      return
+    end
     os.open_url(url)
     return
   end

@@ -19,7 +19,7 @@ local M = {}
 function M.get_urls(owner, repo, branch)
   -- Case 1: full GitHub blob URL
   if owner:match("^https?://[^/]+/.+/blob/.+/README%.md$") then
-    local o, r, b = owner:match("^https?://[^/]+/([^/]+)/([^/]+)/blob/([^/]+)/README%.md$")
+    local o, r, b = owner:match("^https?://.-([^/]+)/([^/]+)/blob/([^/]+)/README%.md$")
     assert(o and r and b, "Invalid GitHub blob URL")
     owner, repo, branch = o, r, b
   else

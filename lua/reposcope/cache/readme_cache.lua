@@ -38,10 +38,17 @@ M.readme_cache = {}
 ---the key/path, switching providers would silently serve a cached README
 ---fetched from a different backend for the same owner/name (PERF-46: the
 ---key must include every parameter that affects the result).
+---The same holds for a provider moved to another host (`providers.<name>.base_url`),
+---so the key names the host then; on the public one it is the plain provider name.
+---@return string
+local function _get_scope() return require("reposcope.providers.urls").scope(config.get_option("provider")) end
+
+---@private
+---@internal
 ---@param owner string
 ---@param repo_name string
 ---@return string
-local function _get_key(owner, repo_name) return config.get_option("provider") .. "/" .. owner .. "/" .. repo_name end
+local function _get_key(owner, repo_name) return _get_scope() .. "/" .. owner .. "/" .. repo_name end
 
 ---@private
 ---@internal
@@ -73,7 +80,7 @@ end
 local function _get_file_path(owner, repo_name)
   return get_readme_filecache_dir()
     .. "/"
-    .. _safe_segment(config.get_option("provider"))
+    .. _safe_segment(_get_scope())
     .. "__"
     .. _safe_segment(owner)
     .. "__"
@@ -323,11 +330,14 @@ function M.warm_ram_from_file_cache()
   -- left over from a different provider would otherwise be read under the
   -- wrong key and warm the RAM cache with content for a provider that isn't
   -- even selected.
-  local active_provider = config.get_option("provider")
+  local prefix = _safe_segment(_get_scope()) .. "__"
 
   for _, file in ipairs(files) do
-    local provider, owner, repo_name = file:match("^(%w+)__(.+)__(.+)%.md$")
-    if provider == active_provider and owner and repo_name and not M.get_ram(owner, repo_name) then
+    local owner, repo_name
+    if vim.startswith(file, prefix) then
+      owner, repo_name = file:sub(#prefix + 1):match("^(.+)__(.+)%.md$")
+    end
+    if owner and repo_name and not M.get_ram(owner, repo_name) then
       local content = M.get_file(owner, repo_name) -- also populates RAM as a side effect
       if content then warmed = warmed + 1 end
     end

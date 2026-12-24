@@ -29,7 +29,10 @@ local ARCHIVE_TIMEOUT_S = 300
 ---@param branch? string The repository's default branch; nil means GitHub's own HEAD archive
 ---@return string[]
 function M.build_command(clone_type, repo_url, output_dir, branch)
-  if clone_type == "gh" then return { "gh", "repo", "clone", repo_url, output_dir } end
+  -- On an own instance `gh` would bring the login it holds for that host along; git clones there.
+  if clone_type == "gh" and not require("reposcope.providers.urls").override("github") then
+    return { "gh", "repo", "clone", repo_url, output_dir }
+  end
 
   -- The search API's html_url has no `.git` suffix (a clone URL has one), so
   -- the archive route is appended to the bare repository URL either way.

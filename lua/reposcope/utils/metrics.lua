@@ -332,12 +332,14 @@ function M.check_rate_limit()
 
   -- Fallback: Fetch new rate limit data
   local api_request = require("reposcope.network.clients.api_client").request
+  local urls = require("reposcope.providers.urls")
+  local url = urls.api("github") .. "/rate_limit"
   local token = config.options.github_token
   local headers = {}
 
-  if token and token ~= "" then headers["Authorization"] = "Bearer " .. token end
+  if token and token ~= "" and urls.may_send_token("github", url) then headers["Authorization"] = "Bearer " .. token end
 
-  api_request("GET", require("reposcope.providers.urls").api("github") .. "/rate_limit", function(response, err)
+  api_request("GET", url, function(response, err)
     if err or not response then
       vim.schedule(function() notify("[Reposcope] Failed to fetch GitHub rate limit.", 4) end)
       return

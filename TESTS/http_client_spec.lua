@@ -149,11 +149,11 @@ return function(H)
     client.request("GET", "https://codeberg.org/x", function() end)
     H.eq(calls[#calls].headers["Authorization"], "token cb_c", "Codeberg takes `token <value>`, not Bearer")
 
-    -- An unknown provider is not a crash; it gets GitHub's shape, which is
-    -- also what `TOKEN_OPTION`'s own fallback picks.
+    -- An unknown provider is not a crash, but no token belongs to it either:
+    -- GitHub's must not go to a host nobody named.
     config.options.provider = "sourcehut"
     client.request("GET", "https://x", function() end)
-    H.eq(calls[#calls].headers["Authorization"], "Bearer gho_a", "an unknown provider falls back to the GitHub shape")
+    H.eq(calls[#calls].headers["Authorization"], nil, "an unknown provider gets no token at all")
 
     -- gh authenticates through its own keyring/environment, so reposcope must
     -- not hand it a second, competing credential.

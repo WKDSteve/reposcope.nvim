@@ -38,7 +38,7 @@ function M.request(method, url, callback, headers, debug, context, uuid)
   local safe_context = context or "unspecified"
 
   local token = config.options.github_token
-  local parsed = url:gsub("^https://api%.github%.com", "")
+  local parsed = url:gsub("^https://api%.github%.com/", "/")
   local args = { "api", parsed, "--method", method }
 
   -- Add headers. `redacted` mirrors `args` with credential values replaced,

@@ -47,7 +47,7 @@ return function(H)
         end,
       },
       ["reposcope.utils.env"] = {
-        get = function() return opts.token and "gho_x" or nil end,
+        get = function(name) return name == "GITHUB_TOKEN" and opts.token and "gho_x" or nil end,
         has = function() return opts.token == true end,
       },
       -- lib.nvim's command composer is deliberately NOT stubbed: `usrcmds.lua`
