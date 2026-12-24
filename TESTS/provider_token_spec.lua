@@ -18,7 +18,8 @@ return function(H)
 
   ---Runs `fn(send, notes)` with a fresh configuration. `send(url)` makes one request and answers everything the
   ---started process was given as one string, its argv, and the callback's error.
-  local function with(opts, env, fn)
+  ---`answer` is what the program ends with (default: success).
+  local function with(opts, env, fn, answer)
     local spawned, notes = {}, {}
     for name, value in pairs(env or {}) do
       vim.env[name] = value
@@ -26,7 +27,7 @@ return function(H)
     local ok, err = pcall(H.with_stubs, {
       ["lib.nvim.cross.uv.spawn_capture"] = function(argv, spawn_opts, on_done)
         spawned[#spawned + 1] = { argv = argv, opts = spawn_opts }
-        on_done({ ok = true, code = 0, stdout = "{}", stderr = "", timed_out = false })
+        on_done(answer or { ok = true, code = 0, stdout = "{}", stderr = "", timed_out = false })
       end,
       -- Only what reposcope adds to the environment is of interest, not the machine's own.
       ["reposcope.utils.spawn_env"] = { array = function(vars) return { vim.inspect(vars or {}) } end },
@@ -51,7 +52,7 @@ return function(H)
       local client = require("reposcope.network.clients.http_client")
       fn(function(url)
         local before, failure = #spawned, nil
-        client.request("GET", url, function(_, e) failure = e end)
+        client.request("GET", url, function(_, e) failure = e end, nil, nil, "spec")
         local call = spawned[before + 1]
         if not call then return nil, nil, failure end
         return table.concat(call.argv, "\n") .. "\n" .. (call.opts.stdin or "") .. table.concat(call.opts.env, "\n"),
@@ -139,6 +140,44 @@ return function(H)
       H.contains(err, "providers." .. name .. ".base_url", name .. ": and the failure names the option")
     end)
   end
+
+  -- A failure says nothing about the token ------------------------------------------
+  -- The error that reaches the user, the debug lines and the request log, with every tool and every way to fail.
+  local logfile = vim.fs.normalize(vim.fn.tempname()) .. "-request_log.json"
+  local get_option = config.get_option
+  config.get_option = function(key) return key == "logfile_path" and logfile or get_option(key) end
+  local failures = {
+    { ok = false, code = 22, stdout = "", stderr = "", timed_out = false },
+    { ok = false, code = -1, stdout = "", stderr = "", timed_out = true },
+    { ok = true, code = 0, signal = 9, stdout = "", stderr = "", timed_out = false },
+    { ok = true, code = 0, stdout = '{"message":"Bad credentials"}\n401', stderr = "", timed_out = false },
+  }
+  for _, name in ipairs(urls.NAMES) do
+    for _, tool in ipairs({ "gh", "curl", "wget" }) do
+      for i, answer in ipairs(failures) do
+        local opts = { provider = name, request_tool = tool, metrics = true }
+        with(opts, nil, function(send, notes, spawned)
+          local _, _, err = send(PUBLIC_API[name])
+          H.eq(#spawned, 1, name .. "/" .. tool .. ": asked once")
+          local label = ("%s/%s, failure %d"):format(name, tool, i)
+          -- Only curl asks for the status; the last answer is a success to the other two.
+          if i < 4 or spawned[1].argv[1] == "curl" then H.eq(type(err), "string", label .. ": an error arrives") end
+          lacks_every_token(tostring(err), label .. ", the error")
+          H.ok(#notes > 0, label .. ": there are debug lines to look at")
+          lacks_every_token(vim.inspect(notes), label .. ", the debug lines")
+        end, answer)
+      end
+    end
+  end
+  config.get_option = get_option
+  -- Written behind vim.schedule, one entry per failed request.
+  local logged = ""
+  vim.wait(5000, function()
+    logged = vim.uv.fs_stat(logfile) and H.read(logfile) or ""
+    return select(2, logged:gsub("api_failed", "")) >= 30
+  end)
+  H.contains(logged, "gitlab.com", "the failed requests were logged")
+  lacks_every_token(logged, "the request log")
 
   -- `gh` is still used, with its token, where nothing was moved ---------------------
   with({ request_tool = "gh" }, nil, function(send)
