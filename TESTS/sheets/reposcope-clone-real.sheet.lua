@@ -67,6 +67,32 @@ return {
       note = "the folder is on disk: a git checkout with the repository's README",
     },
     { wait = [[_G.noted("Repository cloned successfully: " .. _G.clone_dir .. "/lantern")]] },
+
+    {
+      lua = [[vim.api.nvim_clear_autocmds({ event = "User", pattern = "ReposcopeCloned" })
+      _G.second = _G.clone_dir .. "-second"
+      vim.g.second = _G.second
+      vim.fn.mkdir(_G.second, "p")]],
+      note = "now with nobody who listens for the event",
+    },
+    {
+      expect = [[#vim.api.nvim_get_autocmds({ event = "User", pattern = "ReposcopeCloned" }) == 0
+        and not pcall(require, "gitsuite") and not pcall(require, "terminal")]],
+      note = "neither gitsuite.nvim nor terminal.nvim is there",
+    },
+    { lua = [[vim.v.errmsg = ""; vim.cmd("messages clear")]] },
+    { input = "<C-c>" },
+    { input = "<C-u><C-r>=g:second<CR><CR>", note = "clone into another folder" },
+    {
+      wait = [[_G.noted("Repository cloned successfully: " .. _G.second .. "/lantern")]],
+      timeout = 30000,
+      note = "the clone finished",
+    },
+    {
+      expect = [[vim.fn.isdirectory(_G.second .. "/lantern/.git") == 1 and vim.v.errmsg == ""
+        and not _G.noted("Clone failed") and vim.fn.execute("messages"):find("[Ee]rror") == nil]],
+      note = "without an error message",
+    },
   },
   manual = {
     "Once with the real network: <C-c> on a small GitHub repository clones it into the folder given at the prompt",
