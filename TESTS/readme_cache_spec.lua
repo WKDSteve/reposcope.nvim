@@ -120,7 +120,10 @@ return function(H)
       cache.set_updated_at("full", "disk", "v1")
 
       local uv, real_open, real_write = vim.uv, io.open, vim.uv.fs_write
-      uv.fs_write = function(fd, data, offset) -- the libuv way: fewer bytes than asked for
+      local full = false
+      uv.fs_write = function(fd, data, offset) -- the libuv way: fewer bytes than asked for, then the error
+        if full then return nil, "ENOSPC: no space left on device", "ENOSPC" end
+        full = true
         return real_write(fd, data:sub(1, 3), offset)
       end
       rawset(io, "open", function(path, mode) -- the C way: truncated on open, the error comes with the write
