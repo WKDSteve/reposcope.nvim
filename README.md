@@ -83,7 +83,7 @@ question each page answers.
 ### The Rest
 
 - [Features](docs/FEATURES/README.md) — what shipped, per feature, with the module and config key behind it: [providers](docs/FEATURES/PROVIDERS.md), [the cache](docs/FEATURES/CACHE.md), [the UI](docs/FEATURES/UI.md).
-- [Workflow](docs/WORKFLOW.md) — how search, caching, cloning, bulk maintenance and sessions combine into a daily routine.
+- [Workflow](docs/WORKFLOW.md) — how search, caching, cloning and sessions combine into a daily routine.
 - [hover.nvim integration](docs/hover.md) — `owner/repo` under the cursor previewing that repository's cached README.
 - [Health check](docs/health.md) — what `:checkhealth reposcope` reports, and what to do about each warning.
 - [Troubleshooting](docs/troubleshooting.md) — common symptoms, developer mode, where the cache and log files live, and how to force a fresh README.

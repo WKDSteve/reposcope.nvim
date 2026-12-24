@@ -12,9 +12,9 @@
 
 ## Messages
 
-Reposcope's notifications (errors, warnings, push/pull results) appear as a
+Reposcope's notifications (errors, warnings) appear as a
 small popup in the top-right corner instead of `:messages` / a more-prompt, so
-a long failure such as a rejected `git push` never steals focus. The popup is
+a long failure such as a failed request never steals focus. The popup is
 colored by level and wraps long text. Every message is also kept in a history:
 `:Reposcope messages` opens it in a buffer (`q` closes) so you can yank the
 full text; `:Reposcope messages clear` forgets it. The popup and history come from [`lib.nvim.notify.popup`](https://github.com/WKDSteve/lib.nvim)

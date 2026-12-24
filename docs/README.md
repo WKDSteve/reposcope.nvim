@@ -18,7 +18,7 @@ for finding the page that answers a specific question.
 
 | Page | Answers |
 | --- | --- |
-| [WORKFLOW.md](WORKFLOW.md) | How search, caching, cloning, bulk maintenance and sessions combine into a daily routine — the narrative, not the reference |
+| [WORKFLOW.md](WORKFLOW.md) | How search, caching, cloning and sessions combine into a daily routine — the narrative, not the reference |
 | [commands.md](commands.md) | Every `:Reposcope` subcommand, with syntax, flags and examples |
 | [BINDINGS.md](BINDINGS.md) | The authoritative table of keymaps, user commands and autocommands, each pointing at the code that defines it |
 | [FEATURES/](FEATURES/README.md) | What shipped, per feature, with the module and config key behind it |
