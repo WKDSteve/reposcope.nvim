@@ -232,7 +232,8 @@ and `request_tools_spec.lua`.
   protocol.
 - **The real requests and the real `git`** — every branch *around* them is
   covered through the seams listed above; only the syscall itself is absent,
-  on purpose.
+  on purpose. `curl` and `wget` do run against a local server in one test
+  sheet (below).
 
 ## Test sheets
 
@@ -241,12 +242,18 @@ and `request_tools_spec.lua`.
 data for testing.nvim's `testing.sheet` (its `docs/SHEETS.md`) and run by
 `sheets_spec.lua`, each in a child editor that is driven through the real
 `:Reposcope` command and the real keys. Unlike the specs they do spawn that
-child, but they never reach a host either: `sheets/_helpers.lua` replaces the
+child, but they never reach a host on the network either: `sheets/_helpers.lua` replaces the
 three request tools with a fake that answers from a fixture and records every
 URL, points `stdpath("cache")` at a temp directory (no real favorites,
 sessions or READMEs are read or written) and records what would go to the
 browser. The hover sheets run the real hover.nvim: `minimal_init.lua` finds it
 like the other dependencies but leaves it off the runtimepath of the specs.
+One sheet starts the real `curl` and `wget`: `reposcope-real-tools.sheet.lua`
+talks to `sheets/fixtures/fake_forge.lua`, a small HTTP server on 127.0.0.1
+(the app `fake-forge` of `sheets.apps` in `.testing.lua`), through
+`providers.<name>.base_url`. The server logs every request with its headers, so
+the sheet sees what really left. Without one of the two programs it is a skip
+with its reason, also in CI; `gh` is not covered by it.
 What only a person can check (a real search with a token, cloning, GitLab,
 the `<C-p>` image) stays in the checklist.
 
