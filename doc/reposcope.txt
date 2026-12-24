@@ -367,7 +367,7 @@ CACHE                                                        *reposcope-cache*
 README caching is handled on two levels:
 
 - RAM cache (fast)
-- File cache (`stdpath("cache")/reposcope/data/readme/`)
+- File cache (`stdpath("cache")/reposcope/data/readmes/`)
 
 Caches are automatically used and updated. File cache survives restarts.
 On `setup()`, every file-cached README is preloaded into the RAM cache, so a

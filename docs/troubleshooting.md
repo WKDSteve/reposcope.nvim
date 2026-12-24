@@ -45,7 +45,7 @@ system (it differs between Linux, macOS and Windows).
 
 | Path (relative to `stdpath("cache")/reposcope`) | Contents |
 | --- | --- |
-| `data/readme/` | The file-based README cache |
+| `data/readmes/` | The file-based README cache |
 | `data/readme_meta.json` | README freshness metadata (`updated_at` per cached repository) |
 | `data/session.json` | The session persisted by `:Reposcope session save` |
 | `data/query_stats.json` | The per-query run counts behind `:Reposcope queries` |
