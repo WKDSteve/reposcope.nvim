@@ -206,6 +206,8 @@ function M.show()
     -- above, and draw nothing if it is gone.
     local target = ui_state.windows.preview
     if not target or not nvim_win_is_valid(target) then return end
+    local now = get_selected()
+    if not now or now.name ~= name or not now.owner or now.owner.login ~= owner then return end
 
     local ok_browse, browse = pcall(require, "images.browse")
     if not ok_browse then
