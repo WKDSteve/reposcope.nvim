@@ -41,6 +41,9 @@ local prompt_autocmds = require("reposcope.ui.prompt.prompt_autocmds")
 local keymaps = require("reposcope.bindings.keymaps")
 local ui_autocmds = require("reposcope.bindings.autocmds")
 
+-- Nothing is open yet: from here on only `open_ui` and `close_ui` change that.
+ui_state.set_closed(true)
+
 -- Ensure user commands are registered
 require("reposcope.bindings.usrcmds")
 
@@ -83,6 +86,7 @@ end
 ---@return nil
 function M.open_ui()
   notify("[reposcope] REPOSCOPE START")
+  ui_state.set_closed(false)
 
   -- Size the UI to the editor as it is NOW. Every layout module used to
   -- compute its geometry once, when it was first required, so a terminal
@@ -137,6 +141,8 @@ function M.close_ui()
   -- deleting the buffers below does not take it with them. Clear it first,
   -- while the windows this ran against still exist.
   require("reposcope.ui.preview.preview_image").clear()
+
+  ui_state.set_closed(true)
 
   -- save row number in list
   ui_state.list.last_selected_line = list_window.highlighted_line

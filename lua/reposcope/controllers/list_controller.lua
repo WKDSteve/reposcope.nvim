@@ -12,6 +12,7 @@ local M = {}
 local open_window = require("reposcope.ui.list.list_window").open_window
 local clear_list = require("reposcope.ui.list.list_manager").clear_list
 local show_list = require("reposcope.ui.list.list_manager").show_list
+local ui_state = require("reposcope.state.ui.ui_state")
 local list_config = require("reposcope.ui.list.list_config")
 -- State Management (Repositories State)
 local repository_cache_get = require("reposcope.cache.repository_cache").get
@@ -19,9 +20,12 @@ local repository_cache_get = require("reposcope.cache.repository_cache").get
 local cut_text_for_line = require("reposcope.utils.text").cut_text_for_line
 local notify = require("reposcope.utils.debug").notify
 
----Displays the list of repositories from the state.
+---Displays the list of repositories from the state. Does nothing while the UI is closed (a search answered after the
+--- close, a `:Reposcope filter` without it): a list window alone has no key that closes it. The next start draws them.
 ---@return nil
 function M.display_repositories()
+  if ui_state.is_closed() then return end
+
   if not open_window() then
     notify("[reposcope] List window initialization failed.", 4)
     return

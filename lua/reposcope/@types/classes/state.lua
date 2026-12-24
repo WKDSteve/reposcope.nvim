@@ -31,6 +31,8 @@
 ---
 -- List UI State
 ---@field list UIStateList List-specific UI state (e.g. selection)
+---@field is_closed fun(): boolean Whether the UI is not open (before the first start, after a close)
+---@field set_closed fun(val: boolean): nil Told by open_ui/close_ui
 ---@field is_list_populated fun(): boolean Returns true if the list UI was populated at least once
 ---@field set_list_populated fun(val: boolean): nil Sets internal flag indicating list was populated
 

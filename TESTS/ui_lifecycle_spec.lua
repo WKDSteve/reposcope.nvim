@@ -1,0 +1,99 @@
+-- TESTS/ui_lifecycle_spec.lua — what is left on screen when something happens at the wrong moment: an answer after
+-- the UI was closed, a second start, a window that cannot open. Real windows, no request (nothing here searches).
+---@diagnostic disable: need-check-nil
+
+return function(H)
+  local config = require("reposcope.config")
+  local ui_state = require("reposcope.state.ui.ui_state")
+  local prompt_config = require("reposcope.ui.prompt.prompt_config")
+  local init = require("reposcope.init")
+  local cache = require("reposcope.cache.repository_cache")
+  local readme_cache = require("reposcope.cache.readme_cache")
+  local provider_controller = require("reposcope.controllers.provider_controller")
+  local popup = require("lib.nvim.notify.popup")
+
+  local saved_fields = vim.deepcopy(prompt_config.get_fields())
+  local saved_columns, saved_lines = vim.o.columns, vim.o.lines
+  local real_deliver = popup.deliver
+  local messages = {}
+  popup.deliver = function(msg) messages[#messages + 1] = msg end
+
+  local function repos(n)
+    local items = {}
+    for i = 1, n do
+      items[i] = { name = "repo" .. i, owner = { login = "o" }, description = "d", updated_at = "" }
+      -- In the RAM cache, so that no README is requested.
+      readme_cache.set_ram("o", "repo" .. i, "# README " .. i)
+    end
+    return { total_count = n, items = items }
+  end
+  local function windows() return #vim.api.nvim_list_wins() end
+  local function settle() vim.wait(260) end
+
+  local home_buf = vim.api.nvim_create_buf(false, true)
+  local home_win = vim.api.nvim_get_current_win()
+
+  ---@param fn fun(before: integer)
+  local function case(fn)
+    config.setup({ prompt_fields = { "prefix", "keywords", "owner" }, readme_precache_count = 0 })
+    vim.api.nvim_set_current_win(home_win)
+    vim.api.nvim_win_set_buf(home_win, home_buf)
+    vim.api.nvim_buf_set_lines(home_buf, 0, -1, false, { "one", "two", "three", "four" })
+    cache.clear()
+    cache.clear_relevance_result()
+    messages = {}
+    local before = windows()
+    local ok, err = pcall(fn, before)
+    pcall(init.close_ui)
+    settle()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if win ~= home_win then pcall(vim.api.nvim_win_close, win, true) end
+    end
+    vim.o.columns, vim.o.lines = saved_columns, saved_lines
+    ui_state.reset()
+    if not ok then error(err, 0) end
+  end
+
+  local ok, err = pcall(function()
+    ---------------------------------------------------------------------------
+    -- The UI is closed while an answer is on its way
+    ---------------------------------------------------------------------------
+    case(function(before)
+      init.open_ui()
+      init.close_ui()
+      cache.set(repos(3), true) -- what the fetcher does with the answer
+      require("reposcope.controllers.repository_ui_loader").load_ui_after_fetch()
+      settle()
+      H.eq(windows(), before, "results that arrive after the UI was closed open no list window")
+      H.eq(#messages, 0, "and say nothing: " .. table.concat(messages, " | "))
+
+      init.open_ui()
+      settle()
+      H.eq(vim.api.nvim_buf_line_count(ui_state.buffers.list), 3, "the next start shows them")
+      init.close_ui()
+
+      require("reposcope.ui.actions.filter_repos").apply_filter("repo1")
+      require("reposcope.ui.actions.sort_prompt").apply_sort("name")
+      settle()
+      H.eq(windows(), before, "nor does a filter or a sort without the UI")
+    end)
+
+    case(function()
+      init.open_ui()
+      cache.set(repos(3), true)
+      require("reposcope.controllers.list_controller").display_repositories()
+      vim.wait(50)
+      provider_controller.fetch_readme_for_selected()
+      init.close_ui()
+      settle()
+      H.eq(#messages, 0, "closing while a README is due raises no error popup: " .. table.concat(messages, " | "))
+    end)
+  end)
+
+  popup.deliver = real_deliver
+  prompt_config.set_fields(saved_fields)
+  cache.clear()
+  cache.clear_relevance_result()
+  pcall(vim.api.nvim_buf_delete, home_buf, { force = true })
+  if not ok then error(err, 0) end
+end

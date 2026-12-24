@@ -182,6 +182,7 @@ end
 ---Retrieves the currently selected repository based on the list entry.
 ---@return Repository|nil
 function M.get_selected()
+  if ui_state.is_closed() then return nil end
   local data = M.get()
   local items = data and data.items
   if type(items) ~= "table" or #items == 0 then return nil end

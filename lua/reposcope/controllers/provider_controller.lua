@@ -15,8 +15,10 @@ local ui_input = vim.ui.input
 -- Utilities and Core
 local debounce_with_counter = require("reposcope.utils.protection").debounce_with_counter
 local generate_uuid = require("reposcope.utils.core").generate_uuid
+local ui_state = require("reposcope.state.ui.ui_state")
 -- Request Tracking
 local register_request = require("reposcope.state.requests_state").register_request
+local end_request = require("reposcope.state.requests_state").end_request
 -- Config Access
 local get_config_option = require("reposcope.config").get_option
 -- Debug Output
@@ -83,6 +85,7 @@ end
 --- This is useful for diagnostics and performance tuning in the list navigation logic.
 ---@diagnostic disable-next-line: redundant-parameter
 local _schedule_readme_fetch_with_counter, get_skipped = debounce_with_counter(function(uuid)
+  if ui_state.is_closed() then return end_request(uuid) end
   local provider = _resolve_provider()
   if provider then provider.readme_manager.fetch_for_selected(uuid) end
 end, 100)

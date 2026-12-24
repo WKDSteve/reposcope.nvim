@@ -36,6 +36,7 @@ local notify = require("reposcope.utils.debug").notify
 ---@param repo_name string
 ---@return nil
 function M.update_preview(owner, repo_name)
+  if ui_state.is_closed() then return end
   preview_image_clear()
 
   if type(owner) ~= "string" or owner == "" or type(repo_name) ~= "string" or repo_name == "" then
@@ -106,6 +107,7 @@ end
 function M.clear_preview()
   preview_image_clear()
 
+  if ui_state.is_closed() then return end
   local buf = ui_state.buffers.preview
   if not buf or not nvim_buf_is_valid(buf) then
     notify("[reposcope] Cannot clear invalid preview buffer", 4)

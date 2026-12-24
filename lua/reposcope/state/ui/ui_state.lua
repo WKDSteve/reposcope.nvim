@@ -145,6 +145,19 @@ M.list = {
   last_selected_line = nil,
 }
 
+---@type boolean
+---@private
+local closed = false
+
+---Whether the UI is not open: before the first start, and after a close. An answer still on its way then has no
+---place to be shown.
+---@return boolean
+function M.is_closed() return closed end
+
+---@param val boolean
+---@return nil
+function M.set_closed(val) closed = val == true end
+
 -- State variable tracking if the repository list has ever been populated
 ---@type boolean|nil
 ---@private
