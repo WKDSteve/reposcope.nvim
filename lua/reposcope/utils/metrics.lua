@@ -171,10 +171,19 @@ local function log_request(uuid, data)
     local log_key = uuid .. ":" .. (data.type or "unknown")
     logs[log_key] = data
 
-    -- Remove oldest entry if too many logs exist
-    if vim.tbl_count(logs) > log_max then
-      local oldest_key = next(logs)
-      if oldest_key then logs[oldest_key] = nil end
+    -- Remove the oldest entries if too many logs exist. The keys are UUIDs, so `next()` names just any entry (the new
+    -- one as well); and after `log_max` was lowered there is more than one to remove.
+    local surplus = vim.tbl_count(logs) - log_max
+    if surplus > 0 then
+      local keys = vim.tbl_filter(function(key) return key ~= log_key end, vim.tbl_keys(logs))
+      local function stamp(key)
+        local entry = logs[key]
+        return type(entry) == "table" and type(entry.timestamp) == "string" and entry.timestamp or ""
+      end
+      table.sort(keys, function(a, b) return stamp(a) < stamp(b) end)
+      for i = 1, surplus do
+        if keys[i] then logs[keys[i]] = nil end
+      end
     end
 
     -- Encode and save logs to file with formatted JSON
