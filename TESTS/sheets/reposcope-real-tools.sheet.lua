@@ -99,6 +99,23 @@ add({
   timeout = 15000,
   note = "curl fetched the raw README",
 })
+add({ input = "<Down>", note = "to ember, which has no raw README" })
+add({
+  wait = [[_G.preview():find("From the API.", 1, true) ~= nil]],
+  timeout = 15000,
+  note = "curl reports the 404, the README comes from the API",
+})
+add({ expect = [[_G.client("/own/ember/-/raw/") == "curl" and _G.client("/projects/own%2Fember/") == "curl"]] })
+add({
+  expect = [[_G.has(require("reposcope.cache.readme_cache").get_file("own", "ember"), "From the API.")]],
+  note = "and only that README is in the cache, not the 404 page",
+})
+add({
+  lua = [[require("reposcope.providers.gitlab.repositories.repository_fetcher").fetch_repositories("limit",
+    function() end, function() _G.refused = true end)]],
+  note = "a search the server refuses with 403",
+})
+add({ wait = [[_G.refused and _G.noted("HTTP 403: Rate limit exceeded")]], timeout = 15000, note = "says why" })
 
 again(steps, [[{ provider = "gitlab", request_tool = "wget" }]], "request_tool = wget")
 search(steps, "warm", 2, "the same through the real wget")
