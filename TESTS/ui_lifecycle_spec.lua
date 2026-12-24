@@ -162,6 +162,42 @@ return function(H)
       H.eq(windows(), before, "and what was open by then is closed again")
       H.eq(vim.fn.mode(), "n", "without insert mode in the user's text")
     end)
+
+    ---------------------------------------------------------------------------
+    -- No list, or a shorter one, under the selection
+    ---------------------------------------------------------------------------
+    case(function()
+      local navigate = require("reposcope.ui.prompt.prompt_list_navigate")
+      init.open_ui()
+      cache.set({ total_count = 0, items = {} }, true) -- a search without a hit closes the list window
+      require("reposcope.controllers.list_controller").display_repositories()
+      settle()
+      H.eq(ui_state.buffers.list, nil, "there is no list now")
+      for _, direction in ipairs({ "up", "down" }) do
+        local moved, why = pcall(navigate.navigate_list_in_prompt, direction)
+        H.ok(moved, "an arrow key without results does nothing: " .. tostring(why))
+      end
+      H.ok(pcall(navigate.set_list_to, 1), "nor does going to a row")
+    end)
+
+    case(function()
+      init.open_ui()
+      cache.set(repos(12), true)
+      require("reposcope.controllers.list_controller").display_repositories()
+      settle()
+      require("reposcope.ui.prompt.prompt_list_navigate").set_list_to(10)
+      init.close_ui()
+      init.open_ui() -- row 10 is kept
+      settle()
+      H.eq(cache.get_selected().name, "repo10", "the selected row survives close and start")
+      messages = {}
+      require("reposcope.ui.actions.filter_repos").apply_filter("repo1") -- repo1, repo10, repo11, repo12
+      settle()
+      H.eq(vim.api.nvim_buf_line_count(ui_state.buffers.list), 4, "the filter leaves four rows")
+      local selected = cache.get_selected()
+      H.ok(selected, "and one of them is selected, although row 10 is gone")
+      H.eq(#messages, 0, "without an error popup: " .. table.concat(messages, " | "))
+    end)
   end)
 
   popup.deliver = real_deliver

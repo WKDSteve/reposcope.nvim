@@ -6,7 +6,6 @@
 
 ---@class UIPromptNavigation : UIPromptNavigationModule
 local M = {}
-local nvim_buf_get_lines = vim.api.nvim_buf_get_lines
 
 -- UI Components (List Window)
 local list_window = require("reposcope.ui.list.list_window")
@@ -16,11 +15,20 @@ local ui_state = require("reposcope.state.ui.ui_state")
 -- Debugging Utility
 local notify = require("reposcope.utils.debug").notify
 
+---@private
+---Rows of the list; 0 without one: a search that found nothing or failed closes the list window.
+---@return integer
+local function count_rows()
+  local buf = ui_state.buffers.list
+  if type(buf) ~= "number" or not vim.api.nvim_buf_is_valid(buf) then return 0 end
+  return vim.api.nvim_buf_line_count(buf)
+end
+
 ---Allows navigation within the list directly from the prompt
 ---@param direction "up"|"down" The direction to navigate ("up" or "down")
 ---@return nil
 function M.navigate_list_in_prompt(direction)
-  local total_lines = #nvim_buf_get_lines(ui_state.buffers.list, 0, -1, false)
+  local total_lines = count_rows()
   if total_lines == 0 then return end
 
   -- Default to first line if not set
@@ -49,7 +57,7 @@ function M.set_list_to(line)
     return
   end
 
-  local total_lines = #nvim_buf_get_lines(ui_state.buffers.list, 0, -1, false)
+  local total_lines = count_rows()
 
   if line < 1 or line > total_lines then
     notify("[reposcope] Invalid line value: " .. line, 1)

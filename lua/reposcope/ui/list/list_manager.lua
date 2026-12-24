@@ -95,7 +95,9 @@ function M.update_list(lines)
     nvim_buf_set_lines(buf, 0, -1, false, lines)
     vim.bo[buf].modifiable = false
 
-    highlight_selected(ui_state.list.last_selected_line or 1)
+    -- The row selected before may not exist any more (a filter, a shorter result); without a selection there is
+    -- neither a README nor a clone.
+    highlight_selected(math.min(ui_state.list.last_selected_line or 1, #lines))
     require("reposcope.ui.list.list_window").mark_favorites()
 
     -- Update preview if possible   REF:  these imports maybe at filescope ?
