@@ -120,6 +120,7 @@ each file in its own nvim (`isolated = "file"`).
 | --- | --- |
 | `request_tools_spec.lua` | the argv `curl`/`gh`/`wget` would have run, the credential that must not appear in it, the 20s timeout, and the success/exit-code/timeout/metrics fan-out |
 | `http_client_spec.lua` | tool selection incl. the `gh`→`curl` fallback for non-GitHub hosts, the per-provider auth header, and `api_client`'s `Accept` header |
+| `fake_forge_spec.lua` | the local server of the sheet with the real `curl` and `wget`: on 127.0.0.1 only, and gone when its stdin closes or the editor that started it is killed |
 
 ### Provider layer
 

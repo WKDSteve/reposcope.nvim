@@ -7,7 +7,7 @@ return {
   plugin = "reposcope",
   -- How the spec files are run: "auto" = sniffed per file, "h" = on the project's own TESTS/harness.lua,
   -- "script" = a self-running script in its own process.
-  dialect = { ["TESTS/sheets_spec.lua"] = "busted", ["*"] = "h" },
+  dialect = { ["TESTS/sheets_spec.lua"] = "busted", ["TESTS/fake_forge_spec.lua"] = "busted", ["*"] = "h" },
   -- Dependencies (directory names) put on the runtimepath: $<NAME>_DIR, .deps/<name>, ../<name>,
   -- stdpath('data')/lazy/<name>.
   deps = { "lib.nvim", "ui.nvim" },
