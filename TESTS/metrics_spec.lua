@@ -142,6 +142,22 @@ return function(H)
       H.ok(count >= 3, "while still keeping roughly that many entries")
     end)
 
+    -- Evicted by age, and down to the bound (it may have been lowered).
+    local old = {}
+    for i = 1, 20 do
+      old[("%x-old"):format(i * 7919)] = { type = "cache_hit", timestamp = ("2026-01-%02dT00:00:00Z"):format(i) }
+    end
+    vim.fn.writefile({ vim.json.encode(old) }, log_path)
+    with_metrics({ log_max = 3 }, function(metrics)
+      metrics.increase_success("newest", "q", "curl", "ctx", 1, 200)
+      vim.wait(500, function() return H.read(log_path):find("newest", 1, true) ~= nil end)
+      local logs = vim.json.decode(H.read(log_path))
+      H.eq(vim.tbl_count(logs), 3, "the log is cut down to log_max")
+      H.ok(logs["newest:api_success"], "the new entry is in it")
+      H.ok(logs[("%x-old"):format(20 * 7919)] and logs[("%x-old"):format(19 * 7919)], "with the latest of the others")
+    end)
+    vim.fn.delete(log_path)
+
     -- A corrupt log is started over rather than crashing the next request --
     -- but the corrupt bytes are backed up first (ERR-11): the load-modify-
     -- save cycle below would otherwise silently overwrite them with a
