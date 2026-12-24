@@ -127,7 +127,7 @@ return function(H)
   -- A branch name is data: Git allows `#` and `%` in it, which would end the address or start an escape.
   for name, url in pairs({
     github = "https://github.com/o/r/archive/refs/heads/fix%231/50%25.zip",
-    gitlab = "https://gitlab.com/o/r/-/archive/fix%231/50%25/r-fix%231/50%25.zip",
+    gitlab = "https://gitlab.com/o/r/-/archive/fix%231/50%25/r-fix%231-50%25.zip",
     codeberg = "https://codeberg.org/o/r/archive/fix%231/50%25.zip",
   }) do
     local build = require("reposcope.providers." .. name .. ".clone.clone_command").build_command
