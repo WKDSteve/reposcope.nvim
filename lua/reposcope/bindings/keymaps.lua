@@ -390,6 +390,7 @@ end
 ---@internal
 ---Clear all registered keymaps with optional tag.
 ---If no tag is provided, only 'reposcope_'-prefixed tags are accepted.
+---A tag stands for its fields too: the prompt keymaps are registered as `reposcope_prompt_<field>`.
 ---@param tag string|nil
 ---@return nil
 local function _clear_registered_keymaps(tag)
@@ -403,7 +404,7 @@ local function _clear_registered_keymaps(tag)
 
   for i = 1, #_registry do
     local map = _registry[i]
-    if map.tag == tag then
+    if map.tag == tag or vim.startswith(map.tag or "", tag .. "_") then
       unmap(map.mode, map.lhs, { map.buffer })
     else
       remaining[#remaining + 1] = map

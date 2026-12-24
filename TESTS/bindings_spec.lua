@@ -377,35 +377,12 @@ return function(H)
       H.ok(lhs_seen["<CR>"], "confirm is bound in insert mode")
       H.ok(#vim.api.nvim_buf_get_keymap(b, "i") > 0, "and to the second buffer as well")
 
-      -- BUG: `unset_prompt_keymaps()` removes nothing. It calls
-      -- `_clear_registered_keymaps("reposcope_prompt")`, which matches
-      -- registry entries with `map.tag == tag` -- an exact comparison --
-      -- while `set_prompt_keymaps()` tags each entry with the *per-field*
-      -- name `"reposcope_prompt_" .. field` ("reposcope_prompt_keywords",
-      -- ...). The two never compare equal, so every prompt mapping stays
-      -- bound and its registry entry is never dropped. The close-UI half
-      -- below is unaffected, because it tags with the plain "reposcope_ui".
-      --
-      -- Survivable in normal use only because `close_ui()` deletes the prompt
-      -- buffers immediately afterwards and buffer-local keymaps die with
-      -- their buffer. What does not die is `_registry`: it grows by one entry
-      -- per mapping per prompt field on every single open/close cycle, for
-      -- the life of the session.
-      local before_unset = #vim.api.nvim_buf_get_keymap(a, "i")
+      -- Registered per field ("reposcope_prompt_keywords", ...), removed by the common tag.
       keymaps.unset_prompt_keymaps()
-      H.eq(#vim.api.nvim_buf_get_keymap(a, "i"), before_unset, "BUG: unsetting the prompt keymaps removes none of them")
-      H.ok(#vim.api.nvim_buf_get_keymap(b, "i") > 0, "BUG: on any of the buffers they were put on")
-
-      -- Clean them off by hand, so the rest of this block starts from zero.
       for _, buf in ipairs({ a, b }) do
-        for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "i")) do
-          pcall(vim.keymap.del, "i", m.lhs, { buffer = buf })
-        end
-        for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
-          pcall(vim.keymap.del, "n", m.lhs, { buffer = buf })
-        end
+        H.eq(#vim.api.nvim_buf_get_keymap(buf, "i"), 0, "unsetting the prompt keymaps removes every one of them")
+        H.eq(#vim.api.nvim_buf_get_keymap(buf, "n"), 0, "in normal mode as well")
       end
-      H.eq(#vim.api.nvim_buf_get_keymap(a, "i"), 0, "the buffers are clean again")
 
       -- The close keymaps go onto the background/preview/list buffers plus
       -- every prompt buffer.
