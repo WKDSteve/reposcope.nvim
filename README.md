@@ -89,6 +89,7 @@ question each page answers.
 - [Troubleshooting](docs/troubleshooting.md) — common symptoms, developer mode, where the cache and log files live, and how to force a fresh README.
 - [Architecture](docs/architecture.md) — the module layout, and the shape every provider repeats.
 - [Contributing](docs/CONTRIBUTING.md) — how to get involved.
+- [Glossary](docs/GLOSSARY.md) — what the terms used here mean, with references.
 - [Feedback](https://github.com/WKDSteve/reposcope.nvim/issues) — bugs, feature requests and usage questions; broader discussion in [Discussions](https://github.com/WKDSteve/reposcope.nvim/discussions).
 
 `:help reposcope` is the same reference inside the editor.
