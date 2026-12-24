@@ -5,7 +5,6 @@
 local M = {}
 
 -- Vim Utilities
-local fnameescape = vim.fn.fnameescape
 local fnamemodify = vim.fn.fnamemodify
 local isdirectory = vim.fn.isdirectory
 local expand = vim.fn.expand
@@ -189,7 +188,7 @@ end
 -- Check if the directory is writable
 ---@return boolean
 function M.is_dir_writeable(dir)
-  local testfile = fnameescape(dir .. "/.rs_write_test")
+  local testfile = dir .. "/.rs_write_test"
   local ok, err = require("lib.nvim.fs.write.to_file")(testfile, "")
   if ok then
     os.remove(testfile)

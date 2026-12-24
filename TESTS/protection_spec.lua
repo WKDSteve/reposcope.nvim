@@ -61,6 +61,29 @@ return function(H)
     H.ok(protection.is_dir_writeable(nested), "a freshly created directory is writable")
     H.eq(vim.fn.filereadable(nested .. "/.rs_write_test"), 0, "and the probe file is removed again")
 
+    -- The probe is written into that very directory: a backslash before the
+    -- blank of `a b` put it into a second one beside it, `a\ b`.
+    do
+      local base = dir .. "/names"
+      vim.env.REPOSCOPE_LITERAL_SPEC = "val"
+      local names = { "a b", "$REPOSCOPE_LITERAL_SPEC", "+a", "50%", "a#b", "a'b" }
+      if vim.fn.has("win32") == 0 then vim.list_extend(names, { "a\nb", "a|b" }) end
+      for _, name in ipairs(names) do
+        H.ok(protection.safe_mkdir(base .. "/" .. name), "created: " .. name)
+      end
+      vim.env.REPOSCOPE_LITERAL_SPEC = nil
+      local found = {}
+      for name in vim.fs.dir(base) do
+        found[#found + 1] = name
+      end
+      table.sort(found)
+      table.sort(names)
+      H.eq(vim.inspect(found), vim.inspect(names), "nothing but the directories asked for")
+      for _, name in ipairs(names) do
+        H.eq(vim.uv.fs_stat(base .. "/" .. name .. "/.rs_write_test"), nil, "no probe is left in " .. name)
+      end
+    end
+
     -- A path occupied by a *file* cannot become a directory. The point of
     -- safe_mkdir is that this is reported rather than raised.
     local blocker = dir .. "/occupied"
