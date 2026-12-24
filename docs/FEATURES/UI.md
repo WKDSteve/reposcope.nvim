@@ -21,7 +21,7 @@ a single command and torn down together on close.
 The list a search produced can be narrowed and reordered without
 re-querying the provider. `:Reposcope filter {text}` is a
 case-insensitive substring over `owner/name: description` and completes
-against the names and owners actually on screen — the only candidates that
+against the names and owners in the results — the only candidates that
 can match anything — so narrowing does not start with a guess.
 `filter-prompt` is the same filter entered in a floating input,
 `filter-clear` restores the full list, and `:Reposcope sort` opens a

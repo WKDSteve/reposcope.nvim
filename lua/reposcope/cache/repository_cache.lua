@@ -124,6 +124,19 @@ end
 ---@return RepositoryResponse
 function M.get() return M.repositories end
 
+---Every result of the last search, also those a filter hides, in the order they came. While the next search is on its
+--- way there is only the list on screen.
+---@return Repository[]
+function M.get_all_items()
+  if not M.relevance_result then return M.repositories.items end
+  local items = M.relevance_result.items or {}
+  -- Kept as the provider sent them: a gap in one gets its fallback here, as in `M.set`.
+  for i = 1, #items do
+    _sanitize_repo(items[i], i)
+  end
+  return items
+end
+
 ---Returns a repository by its name
 ---@param repo_name string Repository name to search for
 ---@return Repository|nil
