@@ -92,18 +92,10 @@ local function has_prompt()
   return false
 end
 
----Opens the Reposcope UI. Captures caller position, creates background, preview, list, and prompt windows, and sets keymaps.
+---@private
+---The steps of `open_ui`, in order; any of them can raise.
 ---@return nil
-function M.open_ui()
-  notify("[reposcope] REPOSCOPE START")
-  if not ui_state.is_closed() then
-    -- Open already: a second set of prompt windows would replace the first in the state, and no close would find
-    -- those again. Without a prompt (its windows were closed by hand) the rest is taken down first.
-    if has_prompt() then return require("reposcope.ui.prompt.prompt_focus").focus_first_input() end
-    M.close_ui()
-  end
-  ui_state.set_closed(false)
-
+local function open_all()
   -- Size the UI to the editor as it is NOW. Every layout module used to
   -- compute its geometry once, when it was first required, so a terminal
   -- resized after that point left the picker opening at the old size for the
@@ -148,6 +140,26 @@ function M.open_ui()
   M.setup_ui_close()
 
   notify("[reposcope] REPOSCOPE START SEQUENCE FINISHED")
+end
+
+---Opens the Reposcope UI. Captures caller position, creates background, preview, list, and prompt windows, and sets keymaps.
+---@return nil
+function M.open_ui()
+  notify("[reposcope] REPOSCOPE START")
+  if not ui_state.is_closed() then
+    -- Open already: a second set of prompt windows would replace the first in the state, and no close would find
+    -- those again. Without a prompt (its windows were closed by hand) the rest is taken down first.
+    if has_prompt() then return require("reposcope.ui.prompt.prompt_focus").focus_first_input() end
+    M.close_ui()
+  end
+  ui_state.set_closed(false)
+
+  local ok, err = pcall(open_all)
+  if not ok then
+    -- An editor too small for one of the windows: those opened before it must not stay.
+    pcall(M.close_ui)
+    error(err, 0)
+  end
 end
 
 ---Closes the Reposcope UI. Restores the caller window, closes all Reposcope windows, and unsets keymaps.

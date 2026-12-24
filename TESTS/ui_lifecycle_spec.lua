@@ -149,6 +149,19 @@ return function(H)
       H.eq(list.col, back.col + 1, "at its left edge")
       H.eq(list.row + list.height, preview.row + preview.height, "down to where the preview ends")
     end)
+
+    ---------------------------------------------------------------------------
+    -- An editor too small for the windows
+    ---------------------------------------------------------------------------
+    case(function(before)
+      vim.o.lines = 6
+      local opened, why = pcall(init.open_ui)
+      H.falsy(opened, "a list of no height cannot open")
+      H.contains(tostring(why), "height", "the reason reaches the caller")
+      settle()
+      H.eq(windows(), before, "and what was open by then is closed again")
+      H.eq(vim.fn.mode(), "n", "without insert mode in the user's text")
+    end)
   end)
 
   popup.deliver = real_deliver
