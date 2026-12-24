@@ -65,6 +65,12 @@ return function(H)
     -- The boundary: exactly at the budget is not truncated.
     H.eq(text.cut_text_for_line(0, 10, "0123456"), "0123456", "a line exactly at the budget is kept whole")
     H.eq(text.cut_text_for_line(0, 10, "01234567"), "0123456...", "one character more is truncated")
+
+    -- Counted in screen cells, cut between characters.
+    H.eq(text.cut_text_for_line(0, 10, "üüüüüüü"), "üüüüüüü", "seven umlauts fit into seven cells")
+    H.eq(text.cut_text_for_line(0, 10, "012345üüü"), "012345ü...", "an umlaut at the edge is not cut in two")
+    H.eq(text.cut_text_for_line(0, 10, "仓库仓库仓库"), "仓库仓...", "a wide character counts as two cells")
+    H.eq(text.cut_text_for_line(0, 2, "0123456"), "...", "a window narrower than the ellipsis leaves nothing else")
   end
 
   ---------------------------------------------------------------------------

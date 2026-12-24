@@ -65,15 +65,23 @@ function M.center_text_lines(lines, width)
   return centered_lines
 end
 
----Cuts given input to fit in 1 row and postfix it with '...'
+---Cuts given input to fit in 1 row and postfix it with '...'. Counted in screen cells and cut between characters:
+---counted in bytes, an umlaut at the edge was cut in two and a CJK text ended at a third of the row.
 ---@param offset integer Number of characters before the actual text (e.g. indent)
 ---@param width integer Total allowed width
 ---@param input string Text to shorten if needed
 ---@return string
 function M.cut_text_for_line(offset, width, input)
-  local max_length = width - offset - 3
-  if #input <= max_length then return input end
-  return string.sub(input, 1, max_length) .. "..."
+  local max_length = math.max(width - offset - 3, 0)
+  local cells = vim.fn.strdisplaywidth
+  if cells(input) <= max_length then return input end
+  local chars = max_length -- a character is one cell or more
+  local cut = vim.fn.strcharpart(input, 0, chars)
+  while chars > 0 and cells(cut) > max_length do
+    chars = chars - 1
+    cut = vim.fn.strcharpart(input, 0, chars)
+  end
+  return cut .. "..."
 end
 
 ---Pads or trims content to a specific number of lines
