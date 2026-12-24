@@ -51,12 +51,15 @@ local function split_status(stdout)
 end
 
 ---@private
----"HTTP 403: API rate limit exceeded", with the reason only when the body is the JSON error of a forge.
+---"HTTP 403: API rate limit exceeded", with the reason only when the body is the JSON error of a forge;
+---a status below 400 is a redirect.
 ---@param status integer
 ---@param body string
 ---@return string
 local function http_error(status, body)
   local text = "HTTP " .. status
+  -- Said without the address: a login page's can carry a session or a return path.
+  if status < 400 then return text .. ": redirected, not followed" end
   local ok, decoded = pcall(vim.json.decode, body)
   local reason = ok and type(decoded) == "table" and (decoded.message or decoded.error) or nil
   if type(reason) ~= "string" or reason == "" then return text end
@@ -124,7 +127,8 @@ function M.request(method, url, callback, headers, debug, context, uuid)
 
     local body, status = split_status(result.stdout)
 
-    if status and status >= 400 and not result.timed_out then
+    -- A redirect is not followed (no `--location`), and its body is never what was asked for.
+    if status and status >= 300 and not result.timed_out then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, status, "HTTP " .. status, url)
       end

@@ -158,6 +158,10 @@ add({
 })
 add({ expect = [[_G.credentials() == 1 and #_G.got("/landed") == 0]], note = "the other host was never asked" })
 add({
+  expect = [[_G.moved.body == nil and _G.has(_G.moved.err, "HTTP 302: redirected, not followed")]],
+  note = "and the redirect is an error, not an empty answer",
+})
+add({
   lua = [[require("reposcope.network.request_tools.curl").request("GET", _G.link .. "/moved",
     function(body, err) _G.followed = { body = body, err = err } end)]],
   note = "the same without a token",
