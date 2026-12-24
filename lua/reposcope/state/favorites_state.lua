@@ -14,8 +14,9 @@
 --- handle and write result are checked directly rather than trusting a
 --- `pcall` around them, since neither reports failure through a Lua error
 --- (same idiom as `cache.readme_cache`/`utils.metrics`/`state.query_stats`).
---- Loaded once and cached in memory; `toggle()` re-saves immediately, so a
---- crash never loses more than the single most recent change.
+--- Loaded once and cached in memory; `toggle()` re-reads the file (a second
+--- Neovim may have changed it) and re-saves immediately, so a crash never
+--- loses more than the single most recent change.
 
 ---@class FavoritesState : FavoritesStateModule
 local M = {}
@@ -29,6 +30,9 @@ local fs_json = require("lib.nvim.fs.json")
 
 ---@type FavoriteRepo[]|nil
 local _cache = nil
+---The last write failed, so the memory knows more than the file.
+---@type boolean
+local _unsaved = false
 
 ---Loads favorites from disk (cached after first call).
 ---
@@ -86,6 +90,18 @@ end
 
 ---@private
 ---@internal
+---Takes over what is on disk before a change: another Neovim may have saved since `load()`, and the whole file is
+---rewritten. A file that is gone or unreadable changes nothing, the memory is the better copy then.
+---@return FavoriteRepo[]
+local function _refresh()
+  if not _cache or _unsaved then return M.load() end
+  local on_disk = is_readable_file(get_favorites_path()) and fs_json.read(get_favorites_path()) or nil
+  if type(on_disk) == "table" then _cache = on_disk end
+  return _cache
+end
+
+---@private
+---@internal
 ---Writes the current in-memory favorites list to disk.
 ---@return boolean success
 local function _save()
@@ -93,9 +109,11 @@ local function _save()
   local ok, err = fs_json.write(path, _cache or {})
   if not ok then
     notify("[reposcope] Failed to write favorites file: " .. tostring(err), 4)
+    _unsaved = true
     return false
   end
 
+  _unsaved = false
   return true
 end
 
@@ -117,16 +135,21 @@ end
 ---@param repo Repository
 ---@return boolean is_favorite_now
 function M.toggle(repo)
-  local favs = M.load()
   local owner = repo.owner and repo.owner.login
   local name = repo.name
+  -- What the user toggles is the state they see, not one another Neovim made of it meanwhile.
+  local adding = not M.is_favorite(owner, name)
+  local favs = _refresh()
 
-  for i = 1, #favs do
+  for i = #favs, 1, -1 do
     if favs[i].owner == owner and favs[i].name == name then
+      if adding then return true end
       table.remove(favs, i)
-      _save()
-      return false
     end
+  end
+  if not adding then
+    _save()
+    return false
   end
 
   favs[#favs + 1] = {

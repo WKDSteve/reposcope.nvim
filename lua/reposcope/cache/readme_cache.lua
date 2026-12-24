@@ -151,11 +151,22 @@ end
 
 ---@private
 ---@internal
----Writes the current in-memory freshness metadata to disk.
+---Writes the freshness metadata to disk. With `key` only that entry changes and the rest of the file stays as it is
+---there: another Neovim may have recorded READMEs since `_load_meta()`, and an entry lost here is a README trusted
+---forever. Those foreign entries are not taken into memory, where the RAM copies of this session are older.
+---@param key? string
 ---@return boolean success
-local function _save_meta()
+local function _save_meta(key)
   local path = get_readme_meta_path()
-  local ok, err = fs_json.write(path, _meta or {})
+  local data = _meta or {}
+  if key then
+    local on_disk = is_readable_file(path) and fs_json.read(path) or nil
+    if type(on_disk) == "table" then
+      on_disk[key] = data[key]
+      data = on_disk
+    end
+  end
+  local ok, err = fs_json.write(path, data)
   if not ok then
     notify("[reposcope] Failed to write README freshness metadata: " .. tostring(err), 3)
     return false
@@ -275,8 +286,9 @@ function M.get_cached_updated_at(owner, repo_name) return _load_meta()[_get_key(
 function M.set_updated_at(owner, repo_name, updated_at)
   if type(updated_at) ~= "string" or updated_at == "" then return end
   local meta = _load_meta()
-  meta[_get_key(owner, repo_name)] = updated_at
-  _save_meta()
+  local key = _get_key(owner, repo_name)
+  meta[key] = updated_at
+  _save_meta(key)
 end
 
 ---Like `M.has`, but additionally treats the cache as a miss when `updated_at`
@@ -375,7 +387,7 @@ function M.clear(owner, repo_name, target)
     local meta = _load_meta()
     if meta[key] then
       meta[key] = nil
-      _save_meta()
+      _save_meta(key)
     end
   end
 

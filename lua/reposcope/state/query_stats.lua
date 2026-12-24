@@ -22,6 +22,9 @@ local fs_json = require("lib.nvim.fs.json")
 
 ---@type table<string, integer>|nil
 local _cache = nil
+---The last write failed, so the memory knows more than the file.
+---@type boolean
+local _unsaved = false
 
 ---Loads query run-counts from disk (cached after first call).
 ---
@@ -84,10 +87,24 @@ local function _save()
   local ok, err = fs_json.write(path, _cache or {})
   if not ok then
     notify("[reposcope] Failed to write query stats file: " .. tostring(err), 4)
+    _unsaved = true
     return false
   end
 
+  _unsaved = false
   return true
+end
+
+---@private
+---@internal
+---Takes over what is on disk before a change: another Neovim may have saved since `load()`, and the whole file is
+---rewritten. A file that is gone or unreadable changes nothing, the memory is the better copy then.
+---@return table<string, integer>
+local function _refresh()
+  if not _cache or _unsaved then return M.load() end
+  local on_disk = is_readable_file(get_query_stats_path()) and fs_json.read(get_query_stats_path()) or nil
+  if type(on_disk) == "table" then _cache = on_disk end
+  return _cache
 end
 
 ---Increments the persisted run-count for `query`. No-op for an empty/invalid query.
@@ -96,7 +113,7 @@ end
 function M.record(query)
   if type(query) ~= "string" or query == "" then return end
 
-  local stats = M.load()
+  local stats = _refresh()
   stats[query] = (stats[query] or 0) + 1
   _save()
 end
