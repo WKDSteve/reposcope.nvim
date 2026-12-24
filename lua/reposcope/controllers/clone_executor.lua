@@ -34,6 +34,14 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
   -- Where the result lands: the repository directory, or the archive beside it for curl/wget.
   local target = repo_path and (is_repository and repo_path or repo_path .. ".zip")
 
+  -- git and gh refuse a directory that holds something; curl and wget replace the archive without asking (wget
+  -- empties it before the first byte arrives, also when the server then answers 404).
+  local archive = not is_repository and target or nil
+  if archive and vim.uv.fs_lstat(archive) then
+    notify("[reposcope] Clone refused: " .. archive .. " already exists", 4)
+    return
+  end
+
   -- Start and success are said outside dev mode too: a clone runs for seconds to
   -- minutes in the background, and without them nothing shows it started or finished.
   -- Toasts only (no :messages echo): this runs right after the path prompt, and an
@@ -61,6 +69,8 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
       if metrics.record_metrics() then
         metrics.increase_failed(uuid, repo_name, "clone", "clone_repo", duration, 500, output, repo_url)
       end
+      -- There was no file before (checked above): what lies there is the torn or empty download.
+      if archive then vim.uv.fs_unlink(archive) end
       notify("[reposcope] Clone failed: " .. (output or "unknown error"), 4)
     end
   end)
