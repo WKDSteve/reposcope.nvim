@@ -139,6 +139,9 @@ return function(H)
     H.eq(requests[1].url, "https://api.github.com/search/repositories?q=nvim&per_page=25", "against the built URL")
     H.eq(requests[1].headers, nil, "with no extra headers -- api_client owns Accept, http_client owns auth")
     H.eq(requests[1].context, "fetch_repositories", "tagged for metrics")
+
+    fetcher.fetch_repositories("owner:me", function() end, function() end)
+    H.contains(requests[2].url, "?q=user%3Ame", "a query saved with `owner:` goes out as `user:`")
   end)
 
   ---------------------------------------------------------------------------

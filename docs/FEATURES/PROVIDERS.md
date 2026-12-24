@@ -7,7 +7,8 @@ found repository ends up as a local clone.
 
 Structured prompt fields (`keywords`, `owner`, `language`, `topic`,
 `stars`, ...) are translated into a real GitHub search query string, not a
-single free-text box.
+single free-text box. The `owner` field becomes GitHub's `user:` qualifier, and
+so does an `owner:name` typed into the keywords (not inside double quotes).
 
 - **Module:** `providers/github/query_builder.lua` (`M.build`),
   `providers/github/repositories/repository_fetcher.lua`,

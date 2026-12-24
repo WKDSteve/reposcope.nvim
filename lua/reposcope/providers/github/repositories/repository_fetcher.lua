@@ -11,6 +11,7 @@ local M = {}
 
 -- API Request
 local client_request = require("reposcope.network.clients.api_client").request
+local owner_to_user = require("reposcope.providers.github.query_builder").owner_to_user
 -- State & Cache
 local repo_cache_set = require("reposcope.cache.repository_cache").set
 local repo_cache_clear = require("reposcope.cache.repository_cache").clear
@@ -45,7 +46,8 @@ function M.fetch_repositories(query, on_success, on_failure, on_superseded)
     return
   end
 
-  local url = M.build_url(query)
+  -- Here as well as in the query builder: a session saved before that wrote `user:` re-runs its query as it was saved.
+  local url = M.build_url(owner_to_user(query))
   local search = request_state.begin_search()
 
   client_request("GET", url, function(response, err)

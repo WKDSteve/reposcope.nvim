@@ -88,7 +88,9 @@ typed as `ConfigOptions` in
 > (no `owner:`/`language:`-style qualifiers like GitHub's search) — with
 > `provider = "gitlab"` or `provider = "codeberg"`, every non-empty prompt
 > field is joined into one plain search string instead of being applied as a
-> scoped filter.
+> scoped filter. On GitHub an `owner:name` typed into the keywords is sent as
+> `user:name`, the qualifier GitHub documents; text in double quotes is left
+> as it is.
 
 ---
 
