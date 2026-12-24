@@ -181,11 +181,12 @@ network call, and `skipped-readmes` distinguishes "debounce skipped this
 fetch on purpose" from "something is actually broken." Both are read-only
 and safe to check mid-session without disrupting the current search.
 
-## `:Reposcope filter` completes against what is on screen
+## `:Reposcope filter` completes against the results of the search
 
 The filter is a substring over `owner/name: description`, so the only
 candidates that can match anything are the repository names and owners in the
-current result set — and those are what it completes, prefix-matched. Owners
+current result set — and those are what it completes, prefix-matched, also the
+ones the present filter hides: a new filter searches all results. Owners
 are offered alongside names because narrowing to one owner is a real thing to
 want.
 

@@ -19,6 +19,7 @@ return function(H)
       ["reposcope.cache.repository_cache"] = {
         get = function() return { total_count = #(env.items or {}), items = env.items or {} } end,
         set = function(response) env.stored = response end,
+        get_all_items = function() return env.items or {} end,
         restore_relevance_sorting = function() env.restored = env.restored + 1 end,
       },
       ["reposcope.controllers.list_controller"] = {

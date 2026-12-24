@@ -257,8 +257,9 @@ both. `"relevance"` keeps an active filter.
                                                           *:Reposcope-filter*
 :Reposcope filter {text}
 
-Filters the current list of repositories by a case-insensitive substring
-that matches `owner/name: description`.
+Filters the results of the last search by a case-insensitive substring
+that matches `owner/name: description`. A new filter replaces the one before
+and searches all results again.
 
 If called without any arguments, the filter will be cleared and all results
 are shown again, in the active sort mode.

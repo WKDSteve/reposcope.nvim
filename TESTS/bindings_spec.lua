@@ -37,7 +37,8 @@ return function(H)
       ["reposcope.cache.repository_cache"] = {
         restore_relevance_sorting = record("restore_relevance"),
         forget_favorites_view = function() return false end,
-        get = function() return { items = env.items or {} } end,
+        get = function() return { items = env.shown or env.items or {} } end,
+        get_all_items = function() return env.items or {} end,
       },
       ["reposcope.ui.prompt.prompt_config"] = {
         get_available_fields = function() return { "keywords", "owner" } end,
@@ -226,6 +227,7 @@ return function(H)
   -- `dashboard`/`update` moved to gitsuite.nvim's `:Git dashboard`/`:Git
   -- dashboard update` -- no longer part of this command tree.
   with_command({
+    shown = {}, -- the present filter hides them all
     items = {
       { name = "telescope.nvim", owner = { login = "nvim-telescope" } },
       { name = "fzf-lua", owner = { login = "ibhagwan" } },
@@ -255,11 +257,11 @@ return function(H)
       "`favorites` completes its two"
     )
 
-    -- The filter is a substring over what is on screen, so the only
+    -- The filter is a substring over the results, so the only
     -- candidates that can match anything are the owners and names actually in
     -- the current result set.
     local filter_candidates = vim.fn.getcompletion("Reposcope filter ", "cmdline")
-    H.has(filter_candidates, "telescope.nvim", "`filter` completes against the repositories on screen")
+    H.has(filter_candidates, "telescope.nvim", "`filter` completes against the repositories of the search")
     H.has(filter_candidates, "nvim-telescope", "owners included, because filtering to one owner is the common case")
     H.eq(
       table.concat(vim.fn.getcompletion("Reposcope filter fzf", "cmdline"), ","),
