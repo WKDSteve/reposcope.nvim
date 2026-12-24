@@ -1,5 +1,6 @@
 -- TESTS/sheets/_own_instance.lua -- what the sheets with the real curl and wget need on top of _helpers.lua, which it
--- loads. Not a sheet; the first step of reposcope-real-curl and reposcope-real-wget runs it with `dofile`. Every
+-- loads. Not a sheet; the first step of reposcope-real-{curl,wget} and reposcope-archive-{curl,wget} runs it with
+-- `dofile`. Every
 -- request goes to the app `fake-forge` (sheets/fixtures/fake_forge.lua), whose address is in TESTING_APP_LINK.
 
 _G.real_request_tools = true
@@ -75,4 +76,39 @@ function _G.fetch(query)
     function() _G.refused = false end,
     function() _G.refused = true end
   )
+end
+
+---What a downloaded archive is: "zip" for a whole one (it starts with a local file header, and its end record leads to
+---the central directory right before it), else what lies there instead.
+---@param path string
+---@return string
+function _G.kind_of(path)
+  local f = io.open(path, "rb")
+  if not f then return "no file" end
+  local data = f:read("*a")
+  f:close()
+  local at = #data - 21 -- the end record, without a comment
+  if data:sub(1, 4) == "PK\3\4" and data:sub(at, at + 3) == "PK\5\6" then
+    local function u32(i)
+      local a, b, c, d = data:byte(i, i + 3)
+      return a + b * 256 + c * 65536 + d * 16777216
+    end
+    local size, offset = u32(at + 12), u32(at + 16)
+    if offset + size == at - 1 and data:sub(offset + 1, offset + 4) == "PK\1\2" then return "zip" end
+  end
+  return "no archive: " .. data:sub(1, 60)
+end
+
+---Options for a clone with `tool` from the server: `provider`, its archives into `_G.clone_dir`.
+---@param provider string
+---@param tool string
+---@return table
+function _G.archive_opts(provider, tool)
+  local at = { base_url = _G.link }
+  return _G.own({
+    provider = provider,
+    request_tool = tool,
+    providers = { gitlab = at, github = at, codeberg = at },
+    clone = { std_dir = _G.clone_dir, type = tool },
+  })
 end

@@ -245,6 +245,9 @@ variables and the `~/.curlrc`, `~/.wgetrc` and `~/.netrc` of the machine out of
 it. Without its program a sheet is a skip with the reason, also in CI;
 `reposcope-real-gh.sheet.lua` is always one, because `gh` cannot talk to a plain
 local server.
+`reposcope-archive-curl.sheet.lua` and `reposcope-archive-wget.sheet.lua` download
+clone archives from the same server, which answers a branch it does not have with
+an HTML error page.
 What only a person can check (a real search with a token, cloning, GitLab,
 the `<C-p>` image) stays in the checklist.
 
