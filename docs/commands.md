@@ -84,11 +84,6 @@ sort mode. `<CR>` on an unchanged prompt refreshes the same search and keeps
 both. Filter and sort mode act together: `relevance` keeps the filter, and
 clearing the filter keeps the sort mode.
 
-### Repository Maintenance
-
-| Command                     | Description                                                                       |
-| --------------------------- | --------------------------------------------------------------------------------- |
-
 ### Providers
 
 | Command                | Description                                                    |
