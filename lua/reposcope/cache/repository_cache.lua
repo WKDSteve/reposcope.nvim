@@ -159,7 +159,10 @@ end
 ---@return string|nil name
 function M.parse_line(line)
   if type(line) ~= "string" then return nil, nil end
-  return line:match("^([^:]+)/([^/:]+)")
+  -- The last slash is the border: a GitLab project in a subgroup has the owner "group/subgroup".
+  local slug = line:match("^([^:]+)")
+  if not slug then return nil, nil end
+  return slug:match("^(.+)/([^/]+)$")
 end
 
 ---Owner and name of row `index` of the list, also when the row was cut inside them: a long `owner/name` in a narrow
