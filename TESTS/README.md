@@ -100,6 +100,7 @@ each file in its own nvim (`isolated = "file"`).
 | `session_state_spec.lua` | `:Reposcope session save\|restore\|clear` end to end, including a corrupt and a wrongly-typed session file |
 | `query_stats_spec.lua` | the persisted search-frequency counters and their stable ranking |
 | `favorites_state_spec.lua` | persisted favorites: load/toggle, and that a corrupt favorites.json is backed up rather than silently discarded |
+| `two_instances_spec.lua` | two Neovims on the same favorites, query statistics and README stamps: neither drops what the other wrote |
 
 ### Caches
 
@@ -158,37 +159,18 @@ each file in its own nvim (`isolated = "file"`).
 | `list_window_spec.lua` | `list_window`'s viewport handling: `reveal_line` scrolls a selection below the fold into view |
 | `ui_config_spec.lua` | `reposcope.ui.config`, the shared layout/theme singleton every `*_config` module derives its own geometry from: `recompute()`'s editor-size math, `update_layout()`'s width/height pin that survives a later `recompute()` while its own col/row override does not, and `update_theme()`'s dark/light/custom/invalid branches |
 | `init_spec.lua` | `setup()` with each optional step switched off, and a real `open_ui()`/`close_ui()` round trip |
+| `ui_lifecycle_spec.lua` | what is left on screen when something happens at the wrong moment: an answer after the close, a second start or close, an editor too small, a resize, a list that is gone or shorter than the selection |
 
 ## Findings pinned here
 
-Four defects are pinned with `BUG:`-marked assertions rather than fixed, so a
-change to any of them is a deliberate one. Each is described in full at the
-assertion; in short:
+One defect is pinned with `BUG:`-marked assertions rather than fixed, so a change to it is a deliberate one. It is
+described in full at the assertion; in short:
 
-1. **`clone_manager.lua` (all three providers) — the path guard and the mkdir
-   are both dead code.** `vim.fn.isdirectory()` answers `0`/`1`, and `0` is
-   truthy in Lua, so `not isdirectory(path)` is `false` for every input. The
-   "Clone request: Invalid path" branch is unreachable, and so is
-   `safe_mkdir(output_dir)` one line below it. Pinned in `clone_spec.lua`.
-2. **`bindings/keymaps.lua` — `unset_prompt_keymaps()` removes nothing.** It
-   clears by the exact tag `"reposcope_prompt"`, while registration tags each
-   entry per field (`"reposcope_prompt_keywords"`, …). The mappings survive
-   only because `close_ui()` deletes their buffers; the registry itself grows
-   by one entry per mapping per field on every open/close cycle. Pinned in
-   `bindings_spec.lua`.
-3. **`utils/protection.lua` — `is_valid_path(path)` raises when its documented
-   optional second argument is omitted.** `filename` is never assigned, the
-   `nec_filename == false` early return does not fire for `nil`, and the error
-   path concatenates the nil. No in-repo caller today; it is public API all the
-   same. Pinned in `protection_spec.lua`.
-4. **`ui/actions/readme_viewer.lua` — opening the viewer twice raises "Invalid
-   buffer id".** `_prepare_readme_buffer` reuses the already-open buffer and
-   hands it back; `_open_readme_window` then closes the previous window, which
-   wipes that buffer (`bufhidden = "wipe"`), and passes the dead handle to
-   `nvim_open_win` on the next line. The route there runs through (2): the
-   guard that is meant to make this unreachable is `unset_prompt_keymaps()`.
-   The reuse branch also restores `modifiable` without clearing `readonly`, so
-   the write on the way emits `W10`. Pinned in `readme_views_spec.lua`.
+- **`utils/protection.lua` — `is_valid_path(path)` raises when its documented
+  optional second argument is omitted.** `filename` is never assigned, the
+  `nec_filename == false` early return does not fire for `nil`, and the error
+  path concatenates the nil. No in-repo caller today; it is public API all the
+  same. Pinned in `protection_spec.lua`.
 
 Two further oddities are pinned as *documented behaviour*, not defects: the
 GitHub search fetcher's "N repositories received" message collapses to the bare
