@@ -77,11 +77,12 @@ subcommand; remaining arguments are forwarded to it.
 | `:Reposcope sort`          | Opens an interactive selection menu to choose a sort mode              |
 | `:Reposcope filter {text}` | Filters the currently shown repositories by case-insensitive substring |
 | `:Reposcope filter-prompt` | Opens a floating prompt window to input a filter string interactively  |
-| `:Reposcope filter-clear`  | Clears any active filter and restores the full list of repositories    |
+| `:Reposcope filter-clear`  | Clears any active filter and shows all repositories, still sorted      |
 
 A new search (another query, or another provider) resets the filter and the
 sort mode. `<CR>` on an unchanged prompt refreshes the same search and keeps
-both.
+both. Filter and sort mode act together: `relevance` keeps the filter, and
+clearing the filter keeps the sort mode.
 
 ### Repository Maintenance
 
@@ -149,7 +150,7 @@ Filters the current list of repositories using a case-insensitive substring
 match.
 The input is matched against the format: `owner/name: description`.
 
-> If called without arguments, it resets the list to the original API result.
+> If called without arguments, it shows all results again, in the active sort mode.
 
 **`<Tab>` completes against the list actually on screen**: the
 repository names and owners in the current result set, prefix-matched. Those

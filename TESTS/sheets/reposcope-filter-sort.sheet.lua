@@ -69,7 +69,10 @@ return {
     { keys = ":Reposcope filter prism<CR>" },
     { wait = [[#_G.list() == 1]] },
     { keys = ":Reposcope filter-clear<CR>", note = "the bindings checklist: filter-clear" },
-    { wait = [[#_G.list() == #_G.fixture and _G.list()[1]:find("alice/spotlight", 1, true) ~= nil]] },
+    {
+      wait = [[#_G.list() == #_G.fixture and _G.list()[1]:find("carol/beacon", 1, true) ~= nil]],
+      note = "all of them, still by name",
+    },
 
     { keys = ":Reposcope prompt prefix keywords<CR>", note = "the bindings checklist: prompt" },
     {
