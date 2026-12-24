@@ -54,6 +54,26 @@ return {
       "nvim",
     },
   },
+  sheets = {
+    apps = {
+      -- The local server the real curl and wget talk to (TESTS/sheets/reposcope-real-tools.sheet.lua): 127.0.0.1 only,
+      -- a port the system picks. Its requests are logged into the folder of the run.
+      ["fake-forge"] = {
+        run = {
+          "nvim",
+          "-n",
+          "-i",
+          "NONE",
+          "-u",
+          "NONE",
+          "-l",
+          "TESTS/sheets/fixtures/fake_forge.lua",
+          "${temp}/requests.jsonl",
+        },
+        ready = { stdout = "^http://127", as = "link" },
+      },
+    },
+  },
   -- The runner counts which commands, keymaps and autocommands the specs exercise (docs/SURFACE.md of testing.nvim);
   -- `scripts/test.sh surface` compares that with surface.baseline.json (a regression gate, not a percentage).
   surface = { track = true },
