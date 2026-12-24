@@ -1,5 +1,5 @@
 ---@module 'reposcope.utils.metrics'
----@brief Tracks and logs all API-related request metrics, rate limits, and cache hits in Reposcope.
+---@brief Tracks and logs all API-related request metrics and cache hits in Reposcope.
 ---@see reposcope.types.classes.utils
 
 ---@class ReposcopeMetrics : ReposcopeMetricsModule
@@ -8,7 +8,6 @@ local M = {}
 
 -- Vim Utilities
 local fs_stat = vim.uv.fs_stat
-local decode = vim.json.decode
 -- lib.nvim
 local is_readable_file = require("lib.nvim.fs.is_readable_file")
 local fs_json = require("lib.nvim.fs.json")
@@ -24,20 +23,6 @@ M.req_count = {
   failed = 0, -- Failed API requests in this session
   cache_hitted = 0, -- Cache hits in this session
   fcache_hitted = 0, -- Filecache hits in this session
-}
-
----@type RateLimits
-M.rate_limits = {
-  core = {
-    limit = 0, -- The maximum number of requests allowed for the Core API
-    remaining = 0, -- The remaining requests available in this session
-    reset = 0, -- The timestamp for rate limit reset (UNIX time)
-  },
-  search = {
-    limit = 0, -- The maximum number of requests allowed for the Search API
-    remaining = 0, -- The remaining requests available in this session
-    reset = 0, -- The timestamp for rate limit reset (UNIX time)
-  },
 }
 
 ---Retrieves the current session request counts
@@ -279,104 +264,6 @@ function M.increase_fcache_hit(uuid, query, source, context, url)
     context = context,
     url = url,
   })
-end
-
----Checks the current GitHub rate limit and displays a warning if low
----@return nil
-function M.check_rate_limit()
-  if M.rate_limits.core.limit > 0 and M.rate_limits.search.limit > 0 then
-    local core_used = M.req_count.successful + M.req_count.failed
-    local core_remaining = M.rate_limits.core.remaining
-    local core_limit = M.rate_limits.core.limit
-    local core_usage = 1 - (core_remaining / core_limit)
-
-    if core_usage >= 0.9 then
-      vim.schedule(
-        function()
-          notify(
-            ("[Reposcope] WARNING: GitHub API Core limit critical.\n" .. "  Used: %d  Limit: %d  Remaining: %d"):format(
-              core_used,
-              core_limit,
-              core_remaining
-            ),
-            3
-          )
-        end
-      )
-    elseif core_usage >= 0.75 then
-      vim.schedule(
-        function()
-          notify(
-            ("[Reposcope] INFO: GitHub API Core limit approaching.\n" .. "  Used: %d  Limit: %d  Remaining: %d"):format(
-              core_used,
-              core_limit,
-              core_remaining
-            ),
-            2
-          )
-        end
-      )
-    end
-
-    local search_remaining = M.rate_limits.search.remaining
-    local search_limit = M.rate_limits.search.limit
-    local search_usage = 1 - (search_remaining / search_limit)
-
-    if search_usage >= 0.9 then
-      vim.schedule(
-        function()
-          notify("[Reposcope] WARNING: GitHub API Search limit critical (remaining: " .. search_remaining .. ")", 3)
-        end
-      )
-    elseif search_usage >= 0.75 then
-      vim.schedule(
-        function()
-          notify("[Reposcope] INFO: GitHub API Search limit approaching (remaining: " .. search_remaining .. ")", 2)
-        end
-      )
-    end
-
-    return
-  end
-
-  -- Fallback: Fetch new rate limit data
-  local api_request = require("reposcope.network.clients.api_client").request
-  local urls = require("reposcope.providers.urls")
-  local url = urls.api("github") .. "/rate_limit"
-  local token = config.options.github_token
-  local headers = {}
-
-  if token and token ~= "" and urls.may_send_token("github", url) then headers["Authorization"] = "Bearer " .. token end
-
-  api_request("GET", url, function(response, err)
-    if err or not response then
-      vim.schedule(function() notify("[Reposcope] Failed to fetch GitHub rate limit.", 4) end)
-      return
-    end
-
-    -- The response body is a network boundary -- decode it inside a pcall,
-    -- same as every other decode site in the plugin (ERR-01).
-    local ok, data = pcall(decode, response)
-    if not ok or type(data) ~= "table" or type(data.resources) ~= "table" then
-      vim.schedule(function() notify("[Reposcope] Invalid rate limit response from GitHub.", 4) end)
-      return
-    end
-
-    local core = data.resources.core
-    local search = data.resources.search
-    if type(core) ~= "table" or type(search) ~= "table" then
-      vim.schedule(function() notify("[Reposcope] Rate limit response missing core/search data.", 4) end)
-      return
-    end
-
-    M.rate_limits.core.limit = core.limit
-    M.rate_limits.core.remaining = core.remaining
-    M.rate_limits.core.reset = core.reset
-
-    M.rate_limits.search.limit = search.limit
-    M.rate_limits.search.remaining = search.remaining
-    M.rate_limits.search.reset = search.reset
-  end, headers)
 end
 
 ---Returns the current record metrics state

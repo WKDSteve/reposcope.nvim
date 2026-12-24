@@ -29,6 +29,6 @@ in `@types/` rather than beside their use, so `ConfigOptions` is defined
 once and LuaLS can check `setup()` calls against it. `.luarc.json` is
 committed, so the same diagnostics run in an editor as in CI.
 
-Where the plugin writes: everything lands under
-`stdpath("cache")/reposcope` — see
+Where the plugin writes: everything but the favorites (under
+`stdpath("data")`) lands under `stdpath("cache")/reposcope` — see
 [`troubleshooting.md`](troubleshooting.md) for the individual paths.

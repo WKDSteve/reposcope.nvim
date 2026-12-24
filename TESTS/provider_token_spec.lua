@@ -154,24 +154,6 @@ return function(H)
     H.contains(notes[1].msg, "'gh' is not used", "and says what happened")
   end)
 
-  -- The rate-limit request builds a header of its own ---------------------------------
-  local function rate_limit(send_opts)
-    local given
-    with(send_opts, nil, function(_, _, spawned)
-      H.with_stubs(
-        {},
-        { "reposcope.utils.metrics" },
-        function() require("reposcope.utils.metrics").check_rate_limit() end
-      )
-      local call = assert(spawned[1], "the rate limit was asked for")
-      given = table.concat(call.argv, "\n") .. (call.opts.stdin or "")
-    end)
-    return given
-  end
-  H.contains(rate_limit({}), TOKENS.github, "the rate limit of github.com is asked with the token")
-  lacks_every_token(rate_limit({ providers = { github = { base_url = OWN } } }), "rate limit of an own instance")
-  H.excludes(rate_limit({ provider = "gitlab" }), TOKENS.gitlab, "GitHub's rate limit never sees the GitLab token")
-
   -- Clone: gh would bring its login along -------------------------------------------
   with({ providers = { github = { base_url = OWN } } }, nil, function()
     local build = require("reposcope.providers.github.clone.clone_command").build_command

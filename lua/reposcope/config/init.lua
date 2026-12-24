@@ -57,6 +57,10 @@ local base_cache = vim.fn.stdpath("cache") .. "/reposcope"
 local filecache_path = base_cache .. "/data"
 
 ---@private
+---Directory of what the user made and cannot be fetched again: it must survive an emptied cache
+local data_path = vim.fn.stdpath("data") .. "/reposcope"
+
+---@private
 ---Absolute path to the request log file
 local logfile_path = base_cache .. "/logs/request_log.json"
 
@@ -237,7 +241,11 @@ function M.get_session_path() return filecache_path .. "/session.json" end
 
 ---Returns the absolute path of the persisted favorites file
 ---@return string
-function M.get_favorites_path() return filecache_path .. "/favorites.json" end
+function M.get_favorites_path() return data_path .. "/favorites.json" end
+
+---Returns where the favorites were kept before they moved out of the cache; read once to move them
+---@return string
+function M.get_legacy_favorites_path() return filecache_path .. "/favorites.json" end
 
 ---Returns the absolute path of the persisted query-frequency file
 ---@return string

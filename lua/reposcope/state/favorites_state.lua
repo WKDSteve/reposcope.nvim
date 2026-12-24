@@ -7,8 +7,9 @@
 --- together, so a favorite is self-contained and doesn't need a live re-fetch
 --- to be useful later (e.g. as a start view).
 ---
---- Stored as a single JSON file under the plugin's cache directory, following
---- the same conventions as `state.session_state` (`safe_mkdir` before
+--- Stored as a single JSON file under `stdpath("data")`, not the cache: the
+--- user made this list, emptying the cache must not take it. A file from the
+--- former place is moved over on first use. Follows the same conventions as `state.session_state` (`safe_mkdir` before
 --- writing, errors reported via `utils.debug.notify`). A corrupt file on
 --- load is backed up before being replaced -- `io.open`/`file:write`'s
 --- handle and write result are checked directly rather than trusting a
@@ -22,6 +23,7 @@
 local M = {}
 
 local get_favorites_path = require("reposcope.config").get_favorites_path
+local get_legacy_favorites_path = require("reposcope.config").get_legacy_favorites_path
 local notify = require("reposcope.utils.debug").notify
 local readme_cache_get = require("reposcope.cache.readme_cache").get
 local is_readable_file = require("lib.nvim.fs.is_readable_file")
@@ -33,6 +35,26 @@ local _cache = nil
 ---The last write failed, so the memory knows more than the file.
 ---@type boolean
 local _unsaved = false
+
+---@private
+---@internal
+---Moves the favorites of the former place below the cache directory to where they live now. A file that is already
+---there wins, and `excl` keeps a second Neovim that moves at the same time from writing over it.
+---@return string path The file to read: the former one when it could not be moved
+local function _migrate()
+  local path, legacy = get_favorites_path(), get_legacy_favorites_path()
+  if vim.uv.fs_stat(path) or not is_readable_file(legacy) then return path end
+
+  pcall(vim.fn.mkdir, vim.fs.dirname(path), "p")
+  local copied, err = vim.uv.fs_copyfile(legacy, path, { excl = true })
+  if copied then
+    vim.uv.fs_unlink(legacy)
+    return path
+  end
+  if vim.uv.fs_stat(path) then return path end
+  notify("[reposcope] Failed to move the favorites out of the cache directory: " .. tostring(err), 4)
+  return legacy
+end
 
 ---Loads favorites from disk (cached after first call).
 ---
@@ -47,7 +69,7 @@ local _unsaved = false
 function M.load()
   if _cache then return _cache end
 
-  local path = get_favorites_path()
+  local path = _migrate()
   if not is_readable_file(path) then
     _cache = {}
     return _cache
@@ -172,6 +194,8 @@ function M.list() return vim.deepcopy(M.load()) end
 ---Removes all favorites.
 ---@return nil
 function M.clear_all()
+  -- Else the former file would stay behind, and be moved over as soon as the new one is gone.
+  _migrate()
   _cache = {}
   _save()
 end

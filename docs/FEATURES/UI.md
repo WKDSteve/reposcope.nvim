@@ -147,7 +147,7 @@ without icon font support.
 Toggling a favorite snapshots the repository's metadata (owner, name,
 description, URL, stars) and its README content (if already cached), so
 viewing a favorite later needs no live re-fetch. Persisted as JSON under
-the plugin's cache directory.
+`stdpath("data")`, so emptying the cache keeps the favorites.
 
 - **Module:** `state/favorites_state.lua`, `ui/actions/favorites_view.lua`
 - **Keymaps:** `<C-f>` (toggle) — see

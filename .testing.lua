@@ -42,6 +42,7 @@ return {
       "TESTS/.fixture-clone",
       "TESTS/.fixture-config_options",
       "TESTS/.fixture-favorites_clear",
+      "TESTS/.fixture-favorites_move",
       "TESTS/.fixture-favorites_state",
       "TESTS/.fixture-metrics",
       "TESTS/.fixture-new_search",

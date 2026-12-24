@@ -331,8 +331,8 @@ keymap (default `<C-f>`, see |reposcope-keymaps|) — there is no separate
 "add favorite" command. Toggling snapshots the repository's metadata
 (owner, name, description, URL, stars) and its README content if already
 cached, so the favorite is self-contained: viewing it later needs no live
-re-fetch. Stored as a single JSON file under the plugin's cache directory;
-survives Neovim restarts.
+re-fetch. Stored as a single JSON file under `stdpath("data")`; survives
+Neovim restarts and an emptied cache.
 
 - `favorites` / `favorites list` — opens the popup (`q`/`<Esc>` to close).
 - `favorites clear`              — removes all favorites.
@@ -410,8 +410,10 @@ TROUBLESHOOTING                                    *reposcope-troubleshooting*
   `stdpath("cache")/reposcope/logs/request_log.json` — one entry per
   `uuid:type`, each carrying `query`, `source`, `context`, and (where
   available) the actual request/repository `url`
-- Session, favorites and query-stat files live beside it under
+- Session and query-stat files live beside it under
   `stdpath("cache")/reposcope/data/`
+- Favorites are kept under `stdpath("data")/reposcope/favorites.json`, so
+  emptying the cache keeps them
 
 See `docs/troubleshooting.md` in the repository for the full symptom table
 and for forcing a fresh README.
