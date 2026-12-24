@@ -2,6 +2,7 @@
 -- and Codeberg, and of the branch `a/b` from GitLab. The server is
 -- sheets/fixtures/fake_forge.lua on 127.0.0.1 (no network): it knows only the branches that exist and answers any
 -- other with an HTML error page, so a wrong archive address leaves no valid .zip.
+-- A repository that needs a login redirects to a sign-in page, which is no error for the tool.
 -- No `feature`: a machine without wget reports the skip instead of failing (docs/SHEETS.md of testing.nvim).
 return {
   id = "reposcope.archive-wget",
@@ -130,6 +131,47 @@ return {
       expect = [[_G.kind_of(_G.clone_dir .. "/lost.zip") == "no file"]],
       note = "and is not left as lost.zip",
     },
+
+    { input = "<End><BS><BS><BS><BS><BS><BS><BS>", note = "clear the field" },
+    { wait = [[_G.field("keywords") == ""]] },
+    { input = "locked" },
+    { wait = [[_G.typed("keywords", "locked")]] },
+    { input = "<CR>" },
+    {
+      wait = [[#_G.list() == 2 and _G.list()[1]:find("own/private", 1, true) ~= nil and _G.selected() == 1]],
+      timeout = 15000,
+    },
+    { input = "<C-c>", note = "own/private: the server redirects to its sign-in page, a 200" },
+    { input = "<CR>" },
+    {
+      wait = [[_G.noted("sent a web page instead of an archive")]],
+      timeout = 15000,
+      note = "a message says what came",
+    },
+    { expect = [[#_G.got("/users/sign_in") == 1]], note = "wget followed the redirect" },
+    {
+      expect = [[_G.kind_of(_G.clone_dir .. "/private.zip") == "no file"
+        and not _G.noted("cloned successfully: " .. _G.clone_dir .. "/private.zip")]],
+      note = "the page is not left as private.zip",
+    },
+    { lua = [[vim.fn.writefile({ "mine" }, _G.clone_dir .. "/private.zip")]], note = "a file of the user's is there" },
+    { input = "<C-c>", note = "again" },
+    { input = "<CR>" },
+    { wait = [[_G.noted("private.zip already exists")]], timeout = 15000, note = "refused" },
+    {
+      expect = [[vim.fn.readfile(_G.clone_dir .. "/private.zip")[1] == "mine" and #_G.got("/users/sign_in") == 1]],
+      note = "it is untouched, and nothing was downloaded",
+    },
+    { input = "<Down>", note = "to own/bare, a repository without files" },
+    { wait = [[_G.selected() == 2]] },
+    { input = "<C-c>" },
+    { input = "<CR>" },
+    {
+      wait = [[_G.noted("cloned successfully: " .. _G.clone_dir .. "/bare.zip")]],
+      timeout = 15000,
+      note = "its empty archive is an archive",
+    },
+    { expect = [[vim.fn.getfsize(_G.clone_dir .. "/bare.zip") == 22]], note = "and stays" },
     { expect = [[_G.cloned_events == 0]], note = "an archive is no repository: User ReposcopeCloned never fired" },
   },
 }

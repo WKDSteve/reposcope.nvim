@@ -16,6 +16,56 @@ local summary = require("reposcope.controllers.clone_failure").summary
 local metrics = require("reposcope.utils.metrics")
 local safe_execute_shell_async = require("reposcope.utils.protection").safe_execute_shell_async
 
+---Makes the empty file the archive goes into: curl and wget fill a file that exists in place. "Exclusive" is what
+---keeps a file of the user's, also one another Neovim is downloading: it is refused here, and never ours to remove.
+---@param path string
+---@return uv.fs_stat.result|nil mine What `remove_mine` needs
+---@return string|nil err
+local function reserve(path)
+  local fd, err, code = vim.uv.fs_open(path, "wx", 438) -- 0666, the umask applies
+  if not fd then
+    return nil, code == "EEXIST" and (path .. " already exists") or ("cannot write " .. path .. " (" .. err .. ")")
+  end
+  local stat, stat_err = vim.uv.fs_fstat(fd)
+  vim.uv.fs_close(fd)
+  return stat, stat_err
+end
+
+---Removes the archive, unless the file there is no longer the one `reserve` made.
+---@param path string
+---@param mine uv.fs_stat.result
+local function remove_mine(path, mine)
+  local now = vim.uv.fs_lstat(path)
+  if
+    now
+    and now.ino == mine.ino
+    and now.dev == mine.dev
+    and now.birthtime.sec == mine.birthtime.sec
+    and now.birthtime.nsec == mine.birthtime.nsec
+  then
+    vim.uv.fs_unlink(path)
+  end
+end
+
+---What is wrong with a downloaded archive, nil when it starts like one. A server that wants a login answers with a
+---redirect to its sign-in page, a 200: the tool reports success, and the page would lie there as a .zip.
+---@param path string
+---@return string|nil
+local function no_archive(path)
+  local file = io.open(path, "rb")
+  local head = file and file:read(512) or ""
+  if file then file:close() end
+  local magic = head:sub(1, 4)
+  -- the header of a first entry, or the end record alone: the archive of a repository without files
+  if magic == "PK\3\4" or magic == "PK\5\6" then return nil end
+  if head == "" then return "the server sent nothing" end
+  local text = head:gsub("^\239\187\191", ""):lower()
+  if text:find("^%s*<!doctype html") or text:find("<html", 1, true) then
+    return "the server sent a web page instead of an archive: the repository may need a login"
+  end
+  return "what the server sent is no .zip archive"
+end
+
 ---@param cmd string[]
 ---@param uuid string
 ---@param repo_name string
@@ -40,9 +90,10 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
   -- git and gh refuse a directory that holds something; curl and wget replace the archive without asking (wget
   -- empties it before the first byte arrives, also when the server then answers 404).
   local archive = not is_repository and target or nil
-  if archive and vim.uv.fs_lstat(archive) then
-    failure("[reposcope] Clone refused: " .. archive .. " already exists")
-    return
+  local mine, refused
+  if archive then
+    mine, refused = reserve(archive)
+    if not mine then return failure("[reposcope] Clone refused: " .. refused) end
   end
 
   -- Start and success are said outside dev mode too: a clone runs for seconds to
@@ -53,6 +104,12 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
 
   safe_execute_shell_async(cmd, function(success, output)
     local duration = (hrtime() - start) / 1e6
+    if success and archive then
+      local wrong = no_archive(archive)
+      if wrong then
+        success, output = false, wrong
+      end
+    end
 
     if success then
       if metrics.record_metrics() then
@@ -74,8 +131,8 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
       if metrics.record_metrics() then
         metrics.increase_failed(uuid, repo_name, "clone", "clone_repo", duration, 500, reason, logged_url)
       end
-      -- There was no file before (checked above): what lies there is the torn or empty download.
-      if archive then vim.uv.fs_unlink(archive) end
+      -- What lies there is the torn or empty download, or the page that came instead.
+      if archive then remove_mine(archive, mine) end
       local line = summary(reason)
       if line == reason or reason == "" then
         failure("[reposcope] Clone failed: " .. line)

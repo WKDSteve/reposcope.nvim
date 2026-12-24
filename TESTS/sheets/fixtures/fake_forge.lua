@@ -46,6 +46,9 @@ local ZIP = vim.base64.decode(
     .. "RUFETUUubWRQSwUGAAAAAAEAAQA/AAAAUwAAAAAA"
 )
 
+---The archive of a repository without files: the end record alone.
+local EMPTY_ZIP = "PK\5\6" .. ("\0"):rep(18)
+
 ---The branches of the repositories with an archive, by path; the first is the default branch. `lost` reports one that
 ---is gone (in the search below), so its archive is the error page.
 ---@type table<string, string[]>
@@ -130,6 +133,19 @@ local function answer(method, path)
         project("own", "lost", "Its branch is gone", "gone"),
       })
   end
+  if path == SEARCH:format("locked") then
+    return 200,
+      vim.json.encode({
+        project("own", "private", "Needs a login"),
+        project("own", "bare", "Has no files"),
+      })
+  end
+  -- Like GitLab for a visitor without a login: a redirect to the sign-in page, which is a 200.
+  if path:find("/own/private/-/archive/", 1, true) then return 302, "", base .. "/users/sign_in" end
+  if path == "/users/sign_in" then
+    return 200, "<!DOCTYPE html>\n<html><body><form>Username or email</form></body></html>\n"
+  end
+  if path:find("/own/bare/-/archive/", 1, true) then return 200, EMPTY_ZIP end
   if path:find("^/api/v3/search/repositories%?q=lantern") then
     return 200, vim.json.encode({ total_count = 1, items = { repository("corp", "lantern") } })
   end

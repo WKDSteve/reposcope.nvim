@@ -149,7 +149,8 @@ does not fall back to the public host, which would send it your search text.
 whose API is on a host of its own), an API or raw host that is not below the
 `base_url`, more than one instance per provider, a private certificate
 authority other than through `curl`'s own configuration, and archive downloads
-(`clone.type = "curl"`/`"wget"`) of repositories that need a login.
+(`clone.type = "curl"`/`"wget"`) of repositories that need a login: the sign-in
+page a server sends instead is reported and not kept as a `.zip`.
 
 READMEs of an own instance are cached apart from those of the public host.
 Favorites and saved sessions are not: they keep the address they were made with.

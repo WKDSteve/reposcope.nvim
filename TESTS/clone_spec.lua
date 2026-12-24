@@ -385,7 +385,8 @@ return function(H)
   -- The executor
   ---------------------------------------------------------------------------
   do
-    local function with_executor(success, output, fn)
+    ---@param content string|nil what a download (`-o`/`-O <file>`) writes into its file
+    local function with_executor(success, output, fn, content)
       -- `notes` are failure() calls (a toast, the whole text in the history) and dev-mode-gated notify() calls (only
       -- level >= WARN reach the user outside dev mode), tagged with which of the two it was; `toasts` are info() and toast() calls, shown
       -- always, each tagged with which of the two it was (toast() never echoes).
@@ -395,6 +396,11 @@ return function(H)
           ["reposcope.utils.protection"] = {
             safe_execute_shell_async = function(cmd, on_done)
               env.spawned[#env.spawned + 1] = cmd
+              if content then
+                local file = assert(io.open(cmd[3], "wb"))
+                file:write(content)
+                file:close()
+              end
               on_done(success, output)
               return { stop = function() end }
             end,
@@ -445,11 +451,6 @@ return function(H)
       -- prompt (reposcope's notify_messages defaults to true).
       H.contains(env.toasts[1], "toast: ", "the start is a toast only, kept out of :messages")
       H.contains(env.toasts[2], "toast: ", "and so is the success")
-    end)
-
-    with_executor(true, "", function(executor, env)
-      executor.execute({ "curl", "-o", "/tmp/z.zip", "u" }, "uuid", "z", "u", "/tmp/z")
-      H.contains(env.toasts[2], "cloned successfully: /tmp/z.zip", "an archive download names the archive")
     end)
 
     with_executor(false, "fatal: repository not found", function(executor, env)
@@ -544,11 +545,13 @@ return function(H)
         function(executor) executor.execute({ "git", "clone", "u", "/tmp/m" }, "uuid", "m", "u", "/tmp/m") end
       )
       H.eq(#seen, 1, "a failed clone fires nothing")
-      with_executor(
-        true,
-        "",
-        function(executor) executor.execute({ "curl", "-o", "/tmp/z.zip", "u" }, "uuid", "z", "u", "/tmp/z") end
-      )
+      local download_dir, remove = H.fixture("clone")
+      local target = download_dir .. "/z"
+      with_executor(true, "", function(executor, env)
+        executor.execute({ "curl", "-o", target .. ".zip", "u" }, "uuid", "z", "u", target)
+        H.contains(env.toasts[2], "cloned successfully: " .. target .. ".zip", "an archive download names the archive")
+      end, "PK\3\4...")
+      remove()
       H.eq(#seen, 1, "an archive download is no repository: no event")
       vim.api.nvim_del_autocmd(id)
     end
@@ -567,17 +570,59 @@ return function(H)
         end)
 
         -- wget leaves an empty file behind a 404, curl a torn one behind a lost connection.
+        local function download(success, content)
+          vim.fn.delete(target .. ".zip")
+          local got
+          with_executor(success, "404", function(executor, env)
+            executor.execute({ "wget", "-O", target .. ".zip", "u" }, "uuid", "z", "u", target)
+            got = env
+          end, content)
+          got.said = table.concat(got.notes, "\n")
+          got.left = vim.uv.fs_stat(target .. ".zip") ~= nil
+          return got
+        end
+        H.falsy(download(false, "").left, "a failed download leaves no broken archive")
+        H.falsy(download(false).left, "nor an empty file when nothing was written at all")
+
+        -- A server that wants a login redirects to its sign-in page, a 200: the tool reports success.
+        for _, page in ipairs({ "<!DOCTYPE html>\n<html>", "\239\187\191\n <!doctype HTML>", "<html lang='en'>" }) do
+          local env = download(true, page)
+          H.contains(env.said, "a web page instead of an archive", "a web page is no archive")
+          H.falsy(env.left, "and does not stay as a .zip")
+          H.eq(#env.toasts, 1, "nothing says that the clone succeeded")
+          H.eq(env.metrics[1].kind, "failed", "the metrics know as well")
+        end
+        H.contains(download(true, '{"message":"no"}').said, "no .zip archive", "another answer is not called a page")
+        H.contains(download(true, "").said, "sent nothing", "an empty answer is told as one")
+        for _, zip in ipairs({ "PK\3\4rest", "PK\5\6" .. ("\0"):rep(18) }) do
+          local env = download(true, zip)
+          H.ok(env.left, "an archive stays, the empty one of a repository without files too")
+          H.eq(#env.notes, 0, "without a complaint")
+        end
+
+        -- While the download runs the file is replaced by one of the user's: that one is not ours to remove.
         vim.fn.delete(target .. ".zip")
         with_executor(false, "404", function()
-          local protection = package.loaded["reposcope.utils.protection"]
           package.loaded["reposcope.controllers.clone_executor"] = nil
-          protection.safe_execute_shell_async = function(_, on_done)
-            vim.fn.writefile({}, target .. ".zip")
+          package.loaded["reposcope.utils.protection"].safe_execute_shell_async = function(_, on_done)
+            vim.fn.writefile({ "mine" }, target .. ".new")
+            assert(vim.uv.fs_rename(target .. ".new", target .. ".zip"))
             on_done(false, "404")
           end
-          local executor = require("reposcope.controllers.clone_executor")
-          executor.execute({ "wget", "-O", target .. ".zip", "u" }, "uuid", "z", "u", target)
-          H.eq(vim.uv.fs_stat(target .. ".zip"), nil, "a failed download leaves no broken archive")
+          require("reposcope.controllers.clone_executor").execute(
+            { "wget", "-O", target .. ".zip", "u" },
+            "uuid",
+            "z",
+            "u",
+            target
+          )
+          H.eq(H.read(target .. ".zip"), "mine", "a file put there meanwhile survives a failed download")
+        end)
+
+        with_executor(true, "", function(executor, env)
+          executor.execute({ "curl", "-o", archive_dir .. "/no/z.zip", "u" }, "uuid", "z", "u", archive_dir .. "/no/z")
+          H.eq(#env.spawned, 0, "nothing is downloaded where no file can be made")
+          H.contains(env.notes[1], "cannot write", "and the user is told")
         end)
       end)
       remove()
