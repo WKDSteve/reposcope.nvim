@@ -48,11 +48,13 @@ end
 ---@return nil
 function M.load_ui_after_fetch()
   vim.schedule(function()
+    if ui_state.is_closed() then return end
     reset_selected_line()
     display_repositories()
 
     -- Defer README trigger slightly to ensure list is visible
     defer_fn(function()
+      if ui_state.is_closed() then return end
       local list_buf = ui_state.buffers.list
       if list_buf and nvim_buf_is_valid(list_buf) then
         ui_state.list.last_selected_line = 1
