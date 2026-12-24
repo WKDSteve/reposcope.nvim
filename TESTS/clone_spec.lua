@@ -386,8 +386,8 @@ return function(H)
   ---------------------------------------------------------------------------
   do
     local function with_executor(success, output, fn)
-      -- `notes` are dev-mode-gated notify() calls (only level >= WARN reach the
-      -- user outside dev mode); `toasts` are info() and toast() calls, shown
+      -- `notes` are failure() calls (a toast, the whole text in the history) and dev-mode-gated notify() calls (only
+      -- level >= WARN reach the user outside dev mode), tagged with which of the two it was; `toasts` are info() and toast() calls, shown
       -- always, each tagged with which of the two it was (toast() never echoes).
       local env = { spawned = {}, metrics = {}, notes = {}, toasts = {} }
       H.with_stubs(
@@ -411,7 +411,11 @@ return function(H)
             end,
           },
           ["reposcope.utils.debug"] = {
-            notify = function(msg) env.notes[#env.notes + 1] = msg end,
+            notify = function(msg) env.notes[#env.notes + 1] = "notify: " .. msg end,
+            failure = function(msg, details)
+              env.notes[#env.notes + 1] = "failure: " .. msg
+              env.details = details
+            end,
             info = function(msg) env.toasts[#env.toasts + 1] = "info: " .. msg end,
             toast = function(msg) env.toasts[#env.toasts + 1] = "toast: " .. msg end,
             is_dev_mode = function() return false end,
@@ -453,7 +457,62 @@ return function(H)
       H.eq(env.metrics[1].kind, "failed", "a failed clone is recorded as one")
       H.eq(env.metrics[1].status, 500, "with a synthetic 500")
       H.eq(env.metrics[1].err, "fatal: repository not found", "carrying git's own message")
-      H.contains(table.concat(env.notes, "\n"), "repository not found", "which the user also sees")
+      H.eq(
+        env.notes[1],
+        "failure: [reposcope] Clone failed: fatal: repository not found",
+        "which the user also sees, as a toast: notify() echoes and stops at a hit-enter prompt"
+      )
+      H.eq(env.details, nil, "one line is all there is")
+    end)
+
+    -- What git and the archive tools really write: the toast has the line that says why, the history every line.
+    for _, case in ipairs({
+      {
+        "Cloning into '/tmp/m'...\nremote: Repository not found.\nfatal: repository 'https://x/m.git/' not found",
+        "fatal: repository 'https://x/m.git/' not found",
+      },
+      { "Cloning into '/tmp/m'...\nKeine Rechte\nBitte prüfen", "Keine Rechte" },
+      {
+        "  % Total    % Received % Xferd\n  Dload  Upload\ncurl: (22) The requested URL returned error: 404",
+        "curl: (22) The requested URL returned error: 404",
+      },
+      {
+        "--2026-01-01 10:00:00--  https://x/m.zip\nResolving x (x)... ::1\nConnecting to x (x)|::1|:443... connected.\n"
+          .. "HTTP request sent, awaiting response... 404 Not Found\n2026-01-01 10:00:00 ERROR 404: Not Found.",
+        "ERROR 404: Not Found.",
+      },
+      {
+        "--2026-01-01 10:00:00--  https://x/m.zip\nConnecting to x (x)|::1|:443... failed: Connection refused.",
+        "failed: Connection refused.",
+      },
+    }) do
+      with_executor(false, case[1], function(executor, env)
+        executor.execute({ "git", "clone", "u", "/tmp/m" }, "uuid", "m", "u", "/tmp/m")
+        H.contains(env.notes[1], "Clone failed: " .. case[2] .. " (", "the toast says why")
+        H.contains(env.notes[1], ":Reposcope messages", "and where the rest is")
+        H.falsy(env.notes[1]:find("\n", 1, true), "in one line")
+        H.contains(env.details, case[1], "nothing of the output is lost")
+      end)
+    end
+
+    -- An address in the output, or the repository's own, may hold a login or the signature of a download.
+    with_executor(
+      false,
+      "Cloning into 'm'...\n"
+        .. "warning: redirecting to https://user:p@ss-secret@x/m.git/\n"
+        .. "Location: https://cdn.x/m.zip?token=secret&x=1 [following]\n"
+        .. "fatal: Authentication failed for 'https://secret@x/m.git/'",
+      function(executor, env)
+        executor.execute({ "git", "clone", "u", "/tmp/m" }, "uuid", "m", "https://me:secret@x/m.git", "/tmp/m")
+        local told = table.concat({ env.notes[1], env.details, env.metrics[1].err, env.metrics[1].url }, "\n")
+        H.falsy(told:find("secret", 1, true), "neither the toast, the history nor the log on disk shows it: " .. told)
+        H.contains(env.notes[1], "fatal: Authentication failed for 'https://x/m.git/'", "the place is still named")
+        H.contains(env.details, "https://cdn.x/m.zip?...", "also of a redirect")
+      end
+    )
+    with_executor(true, "", function(executor, env)
+      executor.execute({ "git", "clone", "u", "/tmp/m" }, "uuid", "m", "https://me:secret@x/m.git", "/tmp/m")
+      H.eq(env.metrics[1].url, "https://x/m.git", "the log of a success has no login either")
     end)
 
     -- A failure with no output at all still produces a readable message.

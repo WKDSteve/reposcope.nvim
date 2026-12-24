@@ -39,6 +39,7 @@
 ---@field notify fun(message: string, level?: number): nil Sends a notification message with an optional log level.
 ---@field info fun(message: string): nil Shows a short notice whatever the dev mode (toast, and :messages with notify_messages)
 ---@field toast fun(message: string): nil Like info, but never written to :messages (no echo)
+---@field failure fun(message: string, details?: string): nil An error as a toast without an echo; `details` goes to the history only
 ---@field debugf fun(msg: string, level?: number, log_level?: number, _schedule?: boolean): nil Enhanced debugging function for logging
 ---@field print_win_buf_state fun(): nil Shows window/buffer state for debugging in a viewer panel
 
