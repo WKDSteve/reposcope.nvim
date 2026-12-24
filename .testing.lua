@@ -59,8 +59,10 @@ return {
   },
   sheets = {
     apps = {
-      -- The local server the real curl and wget talk to (TESTS/sheets/reposcope-real-tools.sheet.lua): 127.0.0.1 only,
-      -- a port the system picks. Its requests are logged into the folder of the run.
+      -- The local server the real curl and wget talk to (TESTS/sheets/reposcope-real-curl.sheet.lua,
+      -- reposcope-real-wget.sheet.lua): 127.0.0.1 only, a port the system picks. Its requests are logged into the folder
+      -- of the run. curl and wget need no entry in `guard_allow`: a sheet starts them in its child editor, so
+      -- `process_net` stays an error for every spec.
       ["fake-forge"] = {
         run = {
           "nvim",

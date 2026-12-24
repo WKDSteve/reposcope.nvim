@@ -120,7 +120,7 @@ each file in its own nvim (`isolated = "file"`).
 | --- | --- |
 | `request_tools_spec.lua` | the argv `curl`/`gh`/`wget` would have run, the credential that must not appear in it, the 20s timeout, and the success/exit-code/timeout/metrics fan-out |
 | `http_client_spec.lua` | tool selection incl. the `gh`→`curl` fallback for non-GitHub hosts, the per-provider auth header, and `api_client`'s `Accept` header |
-| `fake_forge_spec.lua` | the local server of the sheet with the real `curl` and `wget`: on 127.0.0.1 only, and gone when its stdin closes or the editor that started it is killed |
+| `fake_forge_spec.lua` | the local server of the `real-curl` and `real-wget` sheets: on 127.0.0.1 only, and gone when its stdin closes or the editor that started it is killed |
 
 ### Provider layer
 
@@ -130,7 +130,7 @@ each file in its own nvim (`isolated = "file"`).
 | `query_order_spec.lua` | the same prompt builds the same query text, whatever order its fields were filled in |
 | `provider_urls_spec.lua` | the central base URLs, their override by option and environment, and the guard against a hard-wired host elsewhere |
 | `provider_base_url_spec.lua` | which `base_url` is accepted, that an unusable one asks nobody, and the places that must know the host: caches, browser page, clone archive, health |
-| `provider_token_spec.lua` | that no token leaves for an address the user did not approve: per provider and request tool, over argv, stdin and environment |
+| `provider_token_spec.lua` | that no token leaves for an address the user did not approve: per provider and request tool, over argv, stdin and environment; and that no error, debug line or log entry repeats one |
 | `readme_urls_spec.lua` | the three providers' README URL builders (raw host vs. API endpoint) |
 | `repository_fetcher_spec.lua` | all three search fetchers: the URL, and every response branch (transport error, undecodable body, wrong shape, empty result set, success incl. normalization) |
 | `readme_fetcher_spec.lua` | all three README fetchers: both routes, the base64 decode, and each refusal |
@@ -220,8 +220,8 @@ and `request_tools_spec.lua`.
   protocol.
 - **The real requests and the real `git`** — every branch *around* them is
   covered through the seams listed above; only the syscall itself is absent,
-  on purpose. `curl` and `wget` do run against a local server in one test
-  sheet (below).
+  on purpose. `curl` and `wget` do run against a local server in two test
+  sheets (below).
 
 ## Test sheets
 
@@ -236,12 +236,15 @@ URL, points `stdpath("cache")` and `stdpath("data")` at temp directories (no rea
 favorites, sessions or READMEs are read or written) and records what would go to the
 browser. The hover sheets run the real hover.nvim: `minimal_init.lua` finds it
 like the other dependencies but leaves it off the runtimepath of the specs.
-One sheet starts the real `curl` and `wget`: `reposcope-real-tools.sheet.lua`
-talks to `sheets/fixtures/fake_forge.lua`, a small HTTP server on 127.0.0.1
+Two sheets start the real request tools: `reposcope-real-curl.sheet.lua` and
+`reposcope-real-wget.sheet.lua` talk to `sheets/fixtures/fake_forge.lua`, a small HTTP server on 127.0.0.1
 (the app `fake-forge` of `sheets.apps` in `.testing.lua`), through
 `providers.<name>.base_url`. The server logs every request with its headers, so
-the sheet sees what really left. Without one of the two programs it is a skip
-with its reason, also in CI; `gh` is not covered by it.
+the sheets see what really left. `sheets/_own_instance.lua` keeps the proxy
+variables and the `~/.curlrc`, `~/.wgetrc` and `~/.netrc` of the machine out of
+it. Without its program a sheet is a skip with the reason, also in CI;
+`reposcope-real-gh.sheet.lua` is always one, because `gh` cannot talk to a plain
+local server.
 What only a person can check (a real search with a token, cloning, GitLab,
 the `<C-p>` image) stays in the checklist.
 
