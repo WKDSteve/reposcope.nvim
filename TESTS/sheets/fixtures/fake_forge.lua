@@ -12,7 +12,8 @@
 -- (fake_forge_spec.lua).
 
 local uv = vim.uv
-local uri_decode = vim.uri_decode -- here: `vim.uri` cannot be loaded from inside a uv callback
+-- Here: `vim.uri` cannot be loaded from inside a uv callback. Neovim 0.13 deprecated the old name.
+local uri_decode = vim.uri and vim.uri.decode or vim.uri_decode
 local log_path = assert(_G.arg[1], "usage: fake_forge.lua <log>")
 
 local base, elsewhere

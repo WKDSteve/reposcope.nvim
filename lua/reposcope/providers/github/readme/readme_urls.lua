@@ -24,7 +24,7 @@ function M.get_urls(owner, repo, branch)
     local o, r, b = owner:match("^https?://.-([^/]+)/([^/]+)/blob/([^/]+)/README%.md$")
     assert(o and r and b, "Invalid GitHub blob URL")
     -- The branch of an address is encoded already.
-    owner, repo, branch = o, r, vim.uri_decode(b)
+    owner, repo, branch = o, r, require("lib.nvim.uri").decode(b)
   else
     -- Normal argument-based mode
     assert(type(owner) == "string" and owner ~= "", "Invalid owner")

@@ -132,6 +132,7 @@ each file in its own nvim (`isolated = "file"`).
 | `provider_base_url_spec.lua` | which `base_url` is accepted, that an unusable one asks nobody, and the places that must know the host: caches, browser page, clone archive, health |
 | `provider_token_spec.lua` | that no token leaves for an address the user did not approve: per provider and request tool, over argv, stdin and environment; and that no error, debug line or log entry repeats one |
 | `readme_urls_spec.lua` | the three providers' README URL builders (raw host vs. API endpoint) |
+| `uri_names_spec.lua` | no call of a `vim.uri_*()` function, which Neovim 0.13 deprecated |
 | `repository_fetcher_spec.lua` | all three search fetchers: the URL, and every response branch (transport error, undecodable body, wrong shape, empty result set, success incl. normalization) |
 | `readme_fetcher_spec.lua` | all three README fetchers: both routes, the base64 decode, and each refusal |
 | `readme_manager_spec.lua` | all three README managers as one contract (UUID gating, freshness short-circuit, raw→API fallback, the "user navigated away" race), plus GitHub's private-repository shortcut |
