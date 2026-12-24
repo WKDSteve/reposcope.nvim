@@ -189,6 +189,25 @@ return function(H)
         H.falsy(got.s, "a failure is reported through the callback")
         H.eq(got.o, "it failed", "with the output")
         H.eq(type(handle.stop), "function", "and the caller gets a handle it can stop")
+        -- What run_async_captured hands over is (ok, stdout, code, stderr, signal), with `ok` the exit code alone.
+        local function outcome(...)
+          local answer = { ... }
+          package.loaded["lib.nvim.cross.run_argv"].run_async_captured = function(_, on_done)
+            on_done(unpack(answer, 1, 5))
+            return { stop = function() end }
+          end
+          local seen
+          p.safe_execute_shell_async({ "git" }, function(s, o) seen = { s = s, o = o } end)
+          return seen
+        end
+        local refused = outcome(false, "", 128, "fatal: destination path 'x' already exists\n", 0)
+        H.eq(refused.o, "fatal: destination path 'x' already exists", "git's reason (stderr) reaches the caller")
+        local killed = outcome(true, "", 0, "", 15)
+        H.falsy(killed.s, "a clone a signal ended (exit code 0) did not succeed")
+        H.contains(killed.o, "signal 15", "and says what ended it")
+        H.eq(outcome(false, "", 3, "", 0).o, "exit code 3", "a silent failure at least names its exit code")
+        H.ok(outcome(true, "", 0, "Cloning into 'x'...", 0).s, "progress on stderr alone is no failure")
+
         H.eq(p.safe_execute_shell, nil, "the blocking form is gone: nothing may freeze the editor for a clone")
       end)
     end
