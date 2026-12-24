@@ -7,7 +7,8 @@
 -- It listens on 127.0.0.1 only, on two ports the system picks: the forge, whose address is the first line on stdout,
 -- and "elsewhere", another host as far as a client can tell, which a redirect points to. Every request becomes one
 -- JSON line in <log>, written before the answer goes out: { at = "forge"|"elsewhere", method, path, headers } with
--- the header names in lower case. It ends when its stdin is closed.
+-- the header names in lower case. It ends when its stdin is closed, so also when the editor that started it is killed
+-- (fake_forge_spec.lua).
 
 local uv = vim.uv
 local log_path = assert(_G.arg[1], "usage: fake_forge.lua <log>")
