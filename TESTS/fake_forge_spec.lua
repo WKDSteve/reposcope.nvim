@@ -40,7 +40,8 @@ local function start(argv)
     stdout = function(_, data) out = out .. (data or "") end,
   })
   vim.wait(20000, function() return out:find("\n", 1, true) ~= nil end, 20)
-  local port = out:match("^http://127%.0%.0%.1:(%d+)\r?\n$")
+  -- on Windows each editor the line goes through may add a carriage return
+  local port = out:match("^http://127%.0%.0%.1:(%d+)\r*\n$")
   if not port then process:kill("sigkill") end
   assert(port, "one line with the address on 127.0.0.1 expected, got " .. vim.inspect(out))
   return process, assert(tonumber(port))
