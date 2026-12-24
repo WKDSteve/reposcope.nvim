@@ -429,4 +429,53 @@ return function(H)
       H.eq(env.fetched[1].kind, "raw", "an explicitly public repository takes the raw route")
     end)
   end
+
+  ---------------------------------------------------------------------------
+  -- A README that arrives after the user moved on, or after a provider switch
+  ---------------------------------------------------------------------------
+  local config = require("reposcope.config")
+  for _, p in ipairs(PROVIDERS) do
+    for _, route in ipairs({ "raw", "api" }) do
+      local function late(change, check)
+        with_manager(p.name, p.manager, function(manager, env, request_state)
+          local provider = config.options.provider
+          config.options.provider = p.name
+          env.selected = repo_of()
+          env.hold[route] = true
+          env.answer_raw = { false, nil, "404" }
+          request_state.register_request("late")
+          manager.fetch_for_selected("late")
+          change(env)
+          env.pending[route](true, "# Late")
+          H.drain()
+          config.options.provider = provider
+          check(env, request_state)
+        end)
+      end
+
+      late(function(env) env.selected = repo_of({ name = "next.nvim" }) end, function(env)
+        H.eq(#env.preview, 0, p.name .. "/" .. route .. ": it is not shown under the entry selected meanwhile")
+        H.eq(env.cached[1].repo, "telescope.nvim", "but cached for the one it belongs to")
+      end)
+      late(function() config.options.provider = p.name == "github" and "gitlab" or "github" end, function(env, state)
+        H.eq(#env.cached, 0, p.name .. "/" .. route .. ": it is not filed under the provider switched to")
+        H.eq(#env.preview, 0, "nor shown")
+        H.falsy(state.is_registered("late"), "and the request is closed")
+      end)
+    end
+
+    with_manager(p.name, p.manager, function(manager, env)
+      local provider = config.options.provider
+      config.options.provider = p.name
+      env.hold.raw = true
+      local cached
+      manager.prefetch(repo_of(), function(ok) cached = ok end)
+      config.options.provider = p.name == "github" and "gitlab" or "github"
+      env.pending.raw(true, "# Late")
+      H.drain()
+      config.options.provider = provider
+      H.eq(#env.cached, 0, p.name .. ": a pre-cached README is not filed under the other provider either")
+      H.eq(cached, false, "and the caller is told")
+    end)
+  end
 end
