@@ -19,16 +19,18 @@ local request_state = require("reposcope.state.requests_state")
 -- Utilities
 local notify = require("reposcope.utils.debug").notify
 local urlencode = require("reposcope.utils.encoding").urlencode
+local page_size = require("reposcope.providers.page_size").get
 
 -- Constants
-local CODEBERG_API_SEARCH_PATH = "/repos/search?q=%s"
+local CODEBERG_API_SEARCH_PATH = "/repos/search?q=%s&limit=%d"
 
 ---Builds the full Codeberg API URL from a query
 ---@param query string
 ---@return string
 function M.build_url(query)
   local encoded_query = urlencode(query or "")
-  return require("reposcope.providers.urls").api("codeberg") .. string.format(CODEBERG_API_SEARCH_PATH, encoded_query)
+  local path = string.format(CODEBERG_API_SEARCH_PATH, encoded_query, page_size("codeberg"))
+  return require("reposcope.providers.urls").api("codeberg") .. path
 end
 
 ---@private

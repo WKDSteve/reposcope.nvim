@@ -29,7 +29,11 @@ return function(H)
   -- GitHub --------------------------------------------------------------------
   with_base("github", FAKE .. "/", function()
     local fetcher = require("reposcope.providers.github.repositories.repository_fetcher")
-    H.eq(fetcher.build_url("lua"), FAKE .. "/api/v3/search/repositories?q=lua", "github search goes to the override")
+    H.eq(
+      fetcher.build_url("lua"),
+      FAKE .. "/api/v3/search/repositories?q=lua&per_page=25",
+      "github search goes to the override"
+    )
     local u = require("reposcope.providers.github.readme.readme_urls").get_urls("o", "r", "main")
     H.eq(u.raw, FAKE .. "/raw/o/r/main/README.md", "github raw README")
     H.eq(u.api, FAKE .. "/api/v3/repos/o/r/readme?ref=main", "github API README")
@@ -43,7 +47,7 @@ return function(H)
     local fetcher = require("reposcope.providers.gitlab.repositories.repository_fetcher")
     H.eq(
       fetcher.build_url("lua"),
-      FAKE .. "/api/v4/projects?search=lua&order_by=star_count&sort=desc",
+      FAKE .. "/api/v4/projects?search=lua&order_by=star_count&sort=desc&per_page=25",
       "gitlab search goes to the override"
     )
     local u = require("reposcope.providers.gitlab.readme.readme_urls").get_urls("g", "p", "main")
@@ -61,7 +65,11 @@ return function(H)
   -- Codeberg ------------------------------------------------------------------
   with_base("codeberg", FAKE, function()
     local fetcher = require("reposcope.providers.codeberg.repositories.repository_fetcher")
-    H.eq(fetcher.build_url("lua"), FAKE .. "/api/v1/repos/search?q=lua", "codeberg search goes to the override")
+    H.eq(
+      fetcher.build_url("lua"),
+      FAKE .. "/api/v1/repos/search?q=lua&limit=25",
+      "codeberg search goes to the override"
+    )
     local u = require("reposcope.providers.codeberg.readme.readme_urls").get_urls("o", "r", "main")
     H.eq(u.raw, FAKE .. "/o/r/raw/branch/main/README.md", "codeberg raw README")
     H.eq(u.api, FAKE .. "/api/v1/repos/o/r/contents/README.md?ref=main", "codeberg API README")

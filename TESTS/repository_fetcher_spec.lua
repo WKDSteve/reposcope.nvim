@@ -53,11 +53,15 @@ return function(H)
   with_fetcher(GITHUB, nil, function(fetcher)
     H.eq(
       fetcher.build_url("user:me neovim plugin"),
-      "https://api.github.com/search/repositories?q=user%3Ame%20neovim%20plugin",
+      "https://api.github.com/search/repositories?q=user%3Ame%20neovim%20plugin&per_page=25",
       "GitHub's search route carries the whole query in `q`, percent-encoded"
     )
-    H.eq(fetcher.build_url(""), "https://api.github.com/search/repositories?q=", "an empty query still builds a URL")
-    H.eq(fetcher.build_url(nil), "https://api.github.com/search/repositories?q=", "as does a nil one")
+    H.eq(
+      fetcher.build_url(""),
+      "https://api.github.com/search/repositories?q=&per_page=25",
+      "an empty query still builds a URL"
+    )
+    H.eq(fetcher.build_url(nil), "https://api.github.com/search/repositories?q=&per_page=25", "as does a nil one")
   end)
 
   with_fetcher(GITLAB, nil, function(fetcher)
@@ -74,11 +78,42 @@ return function(H)
     function(fetcher)
       H.eq(
         fetcher.build_url("nvim"),
-        "https://codeberg.org/api/v1/repos/search?q=nvim",
+        "https://codeberg.org/api/v1/repos/search?q=nvim&limit=25",
         "Codeberg uses Gitea's /repos/search route"
       )
     end
   )
+
+  ---------------------------------------------------------------------------
+  -- results_limit: the page size, up to the largest page of the provider
+  ---------------------------------------------------------------------------
+  do
+    local options = require("reposcope.config").options
+    local saved = options.results_limit
+    local ok, err = pcall(function()
+      for _, case in ipairs({
+        { module = GITHUB, param = "per_page", max = 100 },
+        { module = GITLAB, param = "per_page", max = 100 },
+        { module = CODEBERG, param = "limit", max = 50 },
+      }) do
+        with_fetcher(case.module, nil, function(fetcher)
+          local function asked(limit)
+            options.results_limit = limit
+            return tonumber(fetcher.build_url("nvim"):match("[?&]" .. case.param .. "=(%d+)$"))
+          end
+          H.eq(asked(7), 7, case.module .. ": asks for results_limit results")
+          H.eq(asked(case.max), case.max, case.module .. ": up to its largest page")
+          H.eq(asked(case.max + 1), case.max, case.module .. ": and never for more than that")
+          -- Written past setup(), which refuses these.
+          for _, bad in ipairs({ 0, -3, 2.5, math.huge, 0 / 0, "many" }) do
+            H.eq(asked(bad), 25, case.module .. ": an unusable limit is the default: " .. tostring(bad))
+          end
+        end)
+      end
+    end)
+    options.results_limit = saved
+    if not ok then error(err, 0) end
+  end
 
   ---------------------------------------------------------------------------
   -- An empty query is refused before any request is made
@@ -101,7 +136,7 @@ return function(H)
     fetcher.fetch_repositories("nvim", function() end, function() end)
     H.eq(#requests, 1, "exactly one request")
     H.eq(requests[1].method, "GET", "a search is a GET")
-    H.eq(requests[1].url, "https://api.github.com/search/repositories?q=nvim", "against the built URL")
+    H.eq(requests[1].url, "https://api.github.com/search/repositories?q=nvim&per_page=25", "against the built URL")
     H.eq(requests[1].headers, nil, "with no extra headers -- api_client owns Accept, http_client owns auth")
     H.eq(requests[1].context, "fetch_repositories", "tagged for metrics")
   end)

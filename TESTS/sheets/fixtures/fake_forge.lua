@@ -39,7 +39,7 @@ end
 ---@return string|nil location
 local function answer(method, path)
   if method ~= "GET" then return 405, "only GET" end
-  if path == "/api/v4/projects?search=limit&order_by=star_count&sort=desc" then
+  if path == "/api/v4/projects?search=limit&order_by=star_count&sort=desc&per_page=25" then
     return 403, vim.json.encode({ message = "Rate limit exceeded" })
   end
   if path:find("^/api/v4/projects%?search=") then

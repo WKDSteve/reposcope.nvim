@@ -25,7 +25,7 @@ API and query grammar.
   `providers/gitlab/repositories/repository_fetcher.lua`,
   `providers/gitlab/repositories/repository_manager.lua`,
   `providers/gitlab/entrypoint.lua`
-- **Config:** `provider = "gitlab"`, `gitlab_token`
+- **Config:** `provider = "gitlab"`, `gitlab_token`, `results_limit`
 
 ## Codeberg provider support
 
@@ -36,7 +36,7 @@ Gitea-based API.
   `providers/codeberg/repositories/repository_fetcher.lua`,
   `providers/codeberg/repositories/repository_manager.lua`,
   `providers/codeberg/entrypoint.lua`
-- **Config:** `provider = "codeberg"`, `codeberg_token`
+- **Config:** `provider = "codeberg"`, `codeberg_token`, `results_limit`
 
 ## Own instances (GitHub Enterprise Server, self-hosted GitLab, Forgejo)
 
