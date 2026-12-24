@@ -58,7 +58,7 @@ function M.build(input)
 
   local query_parts = {}
 
-  for field, value in pairs(input) do
+  for field, value in vim.spairs(input) do -- a fixed order: the text is what tells a refresh from a new search
     if type(value) == "string" and value ~= "" then
       if FILTER_KEYS[field] then
         table.insert(query_parts, FILTER_KEYS[field] .. ":" .. value)

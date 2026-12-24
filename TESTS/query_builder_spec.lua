@@ -51,8 +51,8 @@ return function(H)
   H.eq(github.build("string"), "", "whatever the caller passes")
 
   -- Composition ---------------------------------------------------------------
-  -- Field order comes from `pairs`, so assert on membership rather than on the
-  -- exact string: what matters is that both parts are in there, once.
+  -- The field order is query_order_spec's, so assert on membership rather than
+  -- on the exact string: what matters is that both parts are in there, once.
   local composed = github.build({ owner = "neovim", language = "lua" })
   H.contains(composed, "user:neovim", "both qualifiers appear")
   H.contains(composed, "language:lua", "the second one too")
