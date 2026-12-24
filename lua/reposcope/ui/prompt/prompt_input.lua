@@ -32,10 +32,9 @@ local _last_query = ""
 ---@type string
 local _last_scope = ""
 
----@private
----@internal
+---Forgets the filter and the sort mode without touching the list: for whoever replaces or drops the results.
 ---@return nil
-local function forget_filter_and_sort()
+function M.forget_filter_and_sort()
   filter_repos.forget_filter()
   sort_prompt.forget_sort()
 end
@@ -90,7 +89,7 @@ function M.on_enter()
 
   M.remember_search(query)
   -- Once more with the answer: a filter set while it was on its way was for the former list.
-  search_repositories(query, forget_filter_and_sort)
+  search_repositories(query, M.forget_filter_and_sort)
 end
 
 ---Takes `query`, on the active provider, as the last search, and forgets the filter and sort mode of the one before.
@@ -99,7 +98,7 @@ end
 function M.remember_search(query)
   _last_query = query
   _last_scope = provider_scope(get_option("provider"))
-  forget_filter_and_sort()
+  M.forget_filter_and_sort()
 end
 
 ---Returns the last search query string that was run ("" if none yet)

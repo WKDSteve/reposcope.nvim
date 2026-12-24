@@ -133,6 +133,7 @@
 ---@class UIPromptInputModule
 ---@field collect fun(): table<string, string>
 ---@field on_enter fun(): nil
+---@field forget_filter_and_sort fun(): nil Forgets the filter and the sort mode without touching the list
 ---@field remember_search fun(query: string): nil Takes `query` as the last search and forgets the former filter and sort mode
 ---@field get_last_query fun(): string Returns the last search query string that was run ("" if none yet)
 

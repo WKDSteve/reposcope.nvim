@@ -211,7 +211,8 @@ is written as a single JSON file under the plugin's cache directory and
 survives Neovim restarts. Nothing is saved automatically — you decide when a
 session is worth keeping.
 
-- `save` — writes the current session, overwriting any previous one.
+- `save` — writes the current session, overwriting any previous one. A filter
+  or sort mode set on the favorites of the start view is not part of it.
 - `restore` — restores the saved provider/prompt/input, then re-runs the last
   search; once results arrive, the saved filter and sort mode are re-applied.
 - `clear` — deletes the saved session file, if one exists.
