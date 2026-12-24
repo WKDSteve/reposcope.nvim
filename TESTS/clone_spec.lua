@@ -148,6 +148,16 @@ return function(H)
       { name = "", html_url = "https://x/y.git" },
       function(info) H.eq(info, nil, "an empty name is refused") end
     )
+    for _, name in ipairs({ "..", ".", "../../outside", "a/b", "a\\b", "a\nb" }) do
+      with_info(
+        { name = name, html_url = "https://x/y.git" },
+        function(info) H.eq(info, nil, ("a name that leaves the clone directory is refused: %q"):format(name)) end
+      )
+    end
+    with_info(
+      { name = "y", html_url = "--upload-pack=x" },
+      function(info) H.eq(info, nil, "a URL the tool would read as an option is refused") end
+    )
     with_info({ name = "y", html_url = "" }, function(info) H.eq(info, nil, "an empty URL is refused") end)
     with_info({ name = "telescope.nvim", html_url = "https://github.com/t/telescope.nvim.git" }, function(info)
       H.eq(info.name, "telescope.nvim", "a complete selection yields the name")

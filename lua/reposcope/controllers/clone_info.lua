@@ -23,12 +23,14 @@ function M.get_clone_informations()
   local name = repo.name or ""
   local url = repo.html_url or ""
 
-  if name == "" then
+  -- The name becomes a folder below the one the user chose, and it comes from the server: `../x` would leave it.
+  if name == "" or name:match("^%.+$") or name:find("[/\\%c]") then
     notify("[reposcope] Error cloning: Repository name is invalid", 4)
     return nil
   end
 
-  if url == "" then
+  -- A URL that starts with a dash would be read by the tool as an option.
+  if url == "" or url:sub(1, 1) == "-" then
     notify("[reposcope] Error cloning: Repository URL is invalid", 4)
     return nil
   end
