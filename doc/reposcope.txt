@@ -253,7 +253,7 @@ Opens an interactive menu (via `vim.ui.select`) to choose a sort mode
 
 A new search (another query, or another provider) resets the sort mode and
 the filter. `<CR>` on an unchanged prompt refreshes the same search and keeps
-both.
+both. `"relevance"` keeps an active filter.
 
 ------------------------------------------------------------------------------
                                                           *:Reposcope-filter*
@@ -262,8 +262,8 @@ both.
 Filters the current list of repositories by a case-insensitive substring
 that matches `owner/name: description`.
 
-If called without any arguments, the filter will be cleared and the original
-API result (sorted by relevance) will be restored.
+If called without any arguments, the filter will be cleared and all results
+are shown again, in the active sort mode.
 
 - Example:
     :Reposcope filter bun typescript
@@ -279,8 +279,8 @@ a filter term for the repository list.
                                                     *:Reposcope-filter-clear*
 :Reposcope filter-clear
 
-Clears any active filter and restores the original list of repositories,
-as returned by the last successful API search (sorted by relevance).
+Clears any active filter and shows all repositories the last successful API
+search returned, in the active sort mode.
 
 This command is functionally equivalent to calling: >
     :Reposcope filter
