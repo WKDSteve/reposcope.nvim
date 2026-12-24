@@ -95,9 +95,13 @@ function M.request(method, url, callback, headers, debug, context, uuid)
   end
 
   spawn_capture(argv, { env = env, timeout_ms = DEFAULT_TIMEOUT_MS }, function(result)
+    -- A process a signal ended (the OOM killer, `kill`) reports exit code 0 beside the signal: what it wrote so far
+    -- is cut short, and would be cached as the README or read as the answer.
+    local killed_by = result.signal or 0
+    local succeeded = result.ok and killed_by == 0
     local duration = (hrtime() - start_time) / 1e6 -- ms
 
-    if not result.ok then
+    if not succeeded then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "gh", safe_context, duration, result.code, "gh CLI error", url)
       end
@@ -109,6 +113,9 @@ function M.request(method, url, callback, headers, debug, context, uuid)
       if result.timed_out then
         notify("[reposcope] gh timed out after " .. DEFAULT_TIMEOUT_MS .. "ms", 2)
         callback(nil, "gh request timed out after " .. DEFAULT_TIMEOUT_MS .. "ms")
+      elseif result.ok then
+        notify("[reposcope] gh was ended by signal " .. killed_by, 2)
+        callback(nil, "gh was ended by signal " .. killed_by)
       else
         notify("[reposcope] gh exited with code " .. result.code, 2)
         notify("[reposcope] stderr: " .. result.stderr, 2)

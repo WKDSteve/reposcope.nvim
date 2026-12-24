@@ -497,4 +497,32 @@ return function(H)
       H.eq(got.err, "wget request failed (code 7)", "a non-zero wget exit is reported with its code")
     end)
   end
+
+  ---------------------------------------------------------------------------
+  -- A process a signal ended: exit code 0 beside the signal, and half an answer
+  ---------------------------------------------------------------------------
+  for _, tool in ipairs({ "curl", "gh", "wget" }) do
+    -- What spawn_capture reports for it: `ok` looks at the exit code alone.
+    local _, spawn =
+      spawn_recorder({ ok = true, code = 0, signal = 9, stdout = "# Half a REA", stderr = "", timed_out = false })
+    local recorded, metrics = metrics_recorder(true)
+    local _, env = env_recorder()
+    local module = "reposcope.network.request_tools." .. tool
+
+    H.with_stubs({
+      ["lib.nvim.cross.uv.spawn_capture"] = spawn,
+      ["reposcope.utils.metrics"] = metrics,
+      ["reposcope.utils.spawn_env"] = env,
+    }, { module }, function()
+      local got
+      require(module).request(
+        "GET",
+        "https://api.github.com/x",
+        function(body, err) got = { body = body, err = err } end
+      )
+      H.eq(got.body, nil, tool .. ": the half answer of a killed process is not handed on")
+      H.contains(got.err, "signal 9", tool .. ": and the reason is named")
+      H.eq(recorded[1].kind, "failed", tool .. ": it counts as a failed request")
+    end)
+  end
 end
