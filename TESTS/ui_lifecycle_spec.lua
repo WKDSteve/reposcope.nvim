@@ -134,6 +134,21 @@ return function(H)
       H.ok(closed, "the text below may have become shorter meanwhile: " .. tostring(why))
       H.eq(windows(), before, "every window is closed all the same")
     end)
+
+    ---------------------------------------------------------------------------
+    -- The terminal was resized since the plugin was loaded
+    ---------------------------------------------------------------------------
+    case(function()
+      vim.o.columns, vim.o.lines = 200, 60
+      init.open_ui()
+      local list = vim.api.nvim_win_get_config(ui_state.windows.list)
+      local back = vim.api.nvim_win_get_config(ui_state.windows.backg)
+      local preview = vim.api.nvim_win_get_config(ui_state.windows.preview)
+      H.eq(back.width, 160, "the UI takes its share of the editor")
+      H.eq(list.width, 79, "and the list its half of that")
+      H.eq(list.col, back.col + 1, "at its left edge")
+      H.eq(list.row + list.height, preview.row + preview.height, "down to where the preview ends")
+    end)
   end)
 
   popup.deliver = real_deliver
