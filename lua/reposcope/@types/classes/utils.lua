@@ -44,6 +44,7 @@
 
 ---@class EncodingUtilsModule
 ---@field urlencode fun(str: string): string Encodes a string for safe URL usage
+---@field urlencode_path fun(str: string): string Like urlencode, but keeps `/` (branch names)
 ---@field decode_base64 fun(encoded: string): string Decodes a Base64-encoded string (compatible with Lua)
 
 ---@class ReposcopeMetricsModule

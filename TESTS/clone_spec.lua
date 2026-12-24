@@ -124,6 +124,17 @@ return function(H)
     )
   end
 
+  -- A branch name is data: Git allows `#` and `%` in it, which would end the address or start an escape.
+  for name, url in pairs({
+    github = "https://github.com/o/r/archive/refs/heads/fix%231/50%25.zip",
+    gitlab = "https://gitlab.com/o/r/-/archive/fix%231/50%25/r-fix%231/50%25.zip",
+    codeberg = "https://codeberg.org/o/r/archive/fix%231/50%25.zip",
+  }) do
+    local build = require("reposcope.providers." .. name .. ".clone.clone_command").build_command
+    local argv = build("curl", require("reposcope.providers.urls").html(name) .. "/o/r.git", "/tmp/r", "fix#1/50%")
+    H.eq(argv[#argv], url, name .. ": the branch is encoded in the archive address")
+  end
+
   ---------------------------------------------------------------------------
   -- clone_info: what the managers clone
   ---------------------------------------------------------------------------

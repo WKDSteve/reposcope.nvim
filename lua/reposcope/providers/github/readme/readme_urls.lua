@@ -10,6 +10,8 @@
 ---@class ReadmeUrlBuilder : ReadmeUrlBuilderModule
 local M = {}
 
+local urlencode_path = require("reposcope.utils.encoding").urlencode_path
+
 ---Returns both the raw content and API URLs for a given repository README.
 ---Accepts either explicit `owner`, `repo`, `branch` or a GitHub blob URL.
 ---@param owner string GitHub owner OR full blob URL (e.g. https://github.com/user/repo/blob/branch/README.md)
@@ -21,7 +23,8 @@ function M.get_urls(owner, repo, branch)
   if owner:match("^https?://[^/]+/.+/blob/.+/README%.md$") then
     local o, r, b = owner:match("^https?://.-([^/]+)/([^/]+)/blob/([^/]+)/README%.md$")
     assert(o and r and b, "Invalid GitHub blob URL")
-    owner, repo, branch = o, r, b
+    -- The branch of an address is encoded already.
+    owner, repo, branch = o, r, vim.uri_decode(b)
   else
     -- Normal argument-based mode
     assert(type(owner) == "string" and owner ~= "", "Invalid owner")
@@ -30,6 +33,7 @@ function M.get_urls(owner, repo, branch)
     assert(type(branch) == "string" and branch ~= "", "Invalid branch")
   end
 
+  branch = urlencode_path(branch)
   local hosts = require("reposcope.providers.urls").hosts("github")
   local raw_url = hosts.raw .. "/" .. owner .. "/" .. repo .. "/" .. branch .. "/README.md"
   -- `/readme` rather than `/contents/README.md`: it resolves whatever the
