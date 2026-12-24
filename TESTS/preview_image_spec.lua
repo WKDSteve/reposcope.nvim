@@ -82,4 +82,38 @@ return function(H)
   -- clear() is a no-op without images.nvim, and must not raise ----------------
   local ok = pcall(pi.clear)
   H.ok(ok, "clear() survives images.nvim being absent")
+
+  -- An image that arrives after the user moved on --------------------------------
+  local ui_state = require("reposcope.state.ui.ui_state")
+  local selected, deliver = { name = "a", owner = { login = "o" } }, nil
+  local drawn = {}
+  local saved_win = ui_state.windows.preview
+  ui_state.windows.preview = vim.api.nvim_get_current_win()
+  H.with_stubs({
+    ["reposcope.cache.repository_cache"] = { get_selected = function() return selected end },
+    ["reposcope.cache.readme_cache"] = { get = function() return "![x](https://example.com/shot.png)" end },
+    ["images.remote"] = { fetch = function(_, cb) deliver = cb end },
+    ["images.browse"] = {
+      draw_in_window = function(path)
+        drawn[#drawn + 1] = path
+        return true
+      end,
+    },
+  }, { "reposcope.ui.preview.preview_image" }, function()
+    local show = require("reposcope.ui.preview.preview_image").show
+    show()
+    deliver("/tmp/a.png")
+    H.eq(#drawn, 1, "the image of the selected repository is drawn")
+
+    show()
+    selected = { name = "b", owner = { login = "o" } }
+    deliver("/tmp/a.png")
+    H.eq(#drawn, 1, "but not over the README of the one selected meanwhile")
+
+    show()
+    selected = nil
+    deliver("/tmp/b.png")
+    H.eq(#drawn, 1, "nor when nothing is selected any more")
+  end)
+  ui_state.windows.preview = saved_win
 end
