@@ -62,6 +62,7 @@ function M.setup(opts)
     local repo_cache = require("reposcope.cache.repository_cache")
     repo_cache.clear()
     repo_cache.clear_relevance_result()
+    require("reposcope.ui.prompt.prompt_input").forget_filter_and_sort()
     ui_state.list.last_selected_line = nil
   end
   -- The request tool is resolved by the first request (checks.ensure_request_tool,

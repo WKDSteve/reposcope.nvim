@@ -161,7 +161,9 @@ the plugin's cache directory.
 right away when any exist, feeding them through the same
 `repository_cache`/`list_controller` path a real search result would use —
 list navigation, preview, sorting and filtering all work identically on
-this start view.
+this start view. It starts without the filter and sort mode of the last
+search, and a filter or sort mode set on it is not part of a saved session,
+which holds the last search.
 
 - **Module:** `controllers/start_view_controller.lua`
   (`M.show_favorites_if_any`)

@@ -311,7 +311,8 @@ query, the active filter text, and the current sort mode. Stored as a single
 JSON file under the plugin's cache directory; survives Neovim restarts.
 Nothing is saved automatically.
 
-- `save`    — writes the current session, overwriting any previous one.
+- `save`    — writes the current session, overwriting any previous one. A
+  filter or sort mode set on the favorites of the start view is not part of it.
 - `restore` — restores provider/prompt/input, re-runs the last search, then
   re-applies the saved filter and sort mode once results arrive.
 - `clear`   — deletes the saved session file, if one exists.

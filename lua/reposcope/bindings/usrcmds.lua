@@ -176,6 +176,7 @@ local subcommands = {
         require("reposcope.state.favorites_state").clear_all()
         -- The start view's result set was made of them: it goes too, on screen as well.
         if require("reposcope.cache.repository_cache").forget_favorites_view() then
+          require("reposcope.ui.prompt.prompt_input").forget_filter_and_sort()
           local buf = require("reposcope.state.ui.ui_state").buffers.list
           if type(buf) == "number" and vim.api.nvim_buf_is_valid(buf) then
             vim.bo[buf].modifiable = true
