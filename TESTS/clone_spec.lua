@@ -472,5 +472,36 @@ return function(H)
       H.eq(#seen, 1, "an archive download is no repository: no event")
       vim.api.nvim_del_autocmd(id)
     end
+
+    -- An archive download must not cost the user a file: curl and wget replace what is there.
+    do
+      local archive_dir, remove = H.fixture("clone")
+      local target = archive_dir .. "/z"
+      local ok, err = pcall(function()
+        vim.fn.writefile({ "mine" }, target .. ".zip")
+        with_executor(false, "404", function(executor, env)
+          executor.execute({ "wget", "-O", target .. ".zip", "u" }, "uuid", "z", "u", target)
+          H.eq(#env.spawned, 0, "an archive that exists is not downloaded over")
+          H.contains(table.concat(env.notes, "\n"), "already exists", "and the user is told")
+          H.eq(H.read(target .. ".zip"), "mine", "it keeps its content")
+        end)
+
+        -- wget leaves an empty file behind a 404, curl a torn one behind a lost connection.
+        vim.fn.delete(target .. ".zip")
+        with_executor(false, "404", function()
+          local protection = package.loaded["reposcope.utils.protection"]
+          package.loaded["reposcope.controllers.clone_executor"] = nil
+          protection.safe_execute_shell_async = function(_, on_done)
+            vim.fn.writefile({}, target .. ".zip")
+            on_done(false, "404")
+          end
+          local executor = require("reposcope.controllers.clone_executor")
+          executor.execute({ "wget", "-O", target .. ".zip", "u" }, "uuid", "z", "u", target)
+          H.eq(vim.uv.fs_stat(target .. ".zip"), nil, "a failed download leaves no broken archive")
+        end)
+      end)
+      remove()
+      if not ok then error(err, 0) end
+    end
   end
 end
