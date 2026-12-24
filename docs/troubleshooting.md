@@ -7,6 +7,7 @@
 | The preview stays empty | The repository has no README at the expected path, or the API request failed. `:Reposcope stats` shows whether the fetch was attempted |
 | `gh`-backed requests fail silently | A `gh auth login` session is not visible to Neovim's child processes. Set `github_token` explicitly — see [`authentication.md`](authentication.md) |
 | A README looks out of date after fast scrolling | The fetch was debounced, not the cache stale. `:Reposcope skipped-readmes` prints the count |
+| A clone is refused with "already exists" although nothing was cloned | Neovim was killed during a `curl`/`wget` download and left an empty `<repo>.zip`. Delete that file and clone again |
 | A repository never leaves `diverged` in gitsuite.nvim's `:Git dashboard` | `pull --ff-only` refuses to rewrite local history. That one needs manual attention |
 | Something is missing from the environment | `:checkhealth reposcope` — see [health.md](health.md) for what each line means |
 
@@ -30,6 +31,8 @@ A failed clone is the exception: it comes right after the path prompt, where a
 write to `:messages` would stop at a hit-enter prompt. The popup has the line
 that says why, `:Reposcope messages` everything `git` (or `gh`, `curl`, `wget`)
 wrote. A login or a signed query in an address is left out of both.
+A password with a bare `/` in it is not recognised there and stays visible: write
+the `/` as `%2F`, as an address needs it anyway.
 
 ## Developer mode
 
