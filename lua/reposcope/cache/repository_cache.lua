@@ -162,6 +162,20 @@ function M.parse_line(line)
   return line:match("^([^:]+)/([^/:]+)")
 end
 
+---Owner and name of row `index` of the list, also when the row was cut inside them: a long `owner/name` in a narrow
+---window ends in "..." before its colon, and the row of the cache it was cut from has the rest.
+---@param line string
+---@param index integer
+---@return string|nil owner
+---@return string|nil name
+function M.resolve_row(line, index)
+  if type(line) == "string" and not line:find(":", 1, true) and line:sub(-3) == "..." then
+    local full = M.repositories.list[index]
+    if type(full) == "string" and vim.startswith(full, line:sub(1, -4)) then line = full end
+  end
+  return M.parse_line(line)
+end
+
 ---Retrieves the currently selected repository based on the list entry.
 ---@return Repository|nil
 function M.get_selected()
@@ -195,7 +209,7 @@ function M.get_selected()
     return nil
   end
 
-  local owner, repo_name = M.parse_line(line)
+  local owner, repo_name = M.resolve_row(line, selected)
   if not owner or not repo_name then
     notify("[reposcope] Invalid list line format: " .. line, 4)
     return nil
