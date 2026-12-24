@@ -125,6 +125,7 @@ each file in its own nvim (`isolated = "file"`).
 | | |
 | --- | --- |
 | `query_builder_spec.lua` | prompt input to each forge's search syntax, and that a malformed input is an empty query rather than a crash |
+| `query_order_spec.lua` | the same prompt builds the same query text, whatever order its fields were filled in |
 | `provider_urls_spec.lua` | the central base URLs, their override by option and environment, and the guard against a hard-wired host elsewhere |
 | `provider_base_url_spec.lua` | which `base_url` is accepted, that an unusable one asks nobody, and the places that must know the host: caches, browser page, clone archive, health |
 | `provider_token_spec.lua` | that no token leaves for an address the user did not approve: per provider and request tool, over argv, stdin and environment |

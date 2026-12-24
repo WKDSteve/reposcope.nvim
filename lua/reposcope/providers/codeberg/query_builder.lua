@@ -17,7 +17,7 @@ function M.build(input)
   if type(input) ~= "table" then return "" end
 
   local parts = {}
-  for field, value in pairs(input) do
+  for field, value in vim.spairs(input) do -- a fixed order: the text is what tells a refresh from a new search
     if type(value) == "string" and value ~= "" and field ~= "prefix" then table.insert(parts, value) end
   end
 
