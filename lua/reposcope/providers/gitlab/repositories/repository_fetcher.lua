@@ -19,6 +19,7 @@ local client_request = require("reposcope.network.clients.api_client").request
 -- State & Cache
 local repo_cache_set = require("reposcope.cache.repository_cache").set
 local repo_cache_clear = require("reposcope.cache.repository_cache").clear
+local request_state = require("reposcope.state.requests_state")
 -- Utilities
 local notify = require("reposcope.utils.debug").notify
 local urlencode = require("reposcope.utils.encoding").urlencode
@@ -72,8 +73,9 @@ end
 ---@param query string The search query for GitLab projects
 ---@param on_success fun(): nil Callback if the fetch succeeds
 ---@param on_failure fun(): nil Callback if the fetch fails
+---@param on_superseded? fun(): nil Callback instead of the two when a later search made the answer obsolete
 ---@return nil
-function M.fetch_repositories(query, on_success, on_failure)
+function M.fetch_repositories(query, on_success, on_failure, on_superseded)
   if query == "" then
     notify("[reposcope] Error: Search query is empty.", 4)
     on_failure()
@@ -81,8 +83,16 @@ function M.fetch_repositories(query, on_success, on_failure)
   end
 
   local url = M.build_url(query)
+  local search = request_state.begin_search()
 
   client_request("GET", url, function(response, err)
+    -- Answers overtake each other: the results on screen belong to the last search, whoever answers last.
+    if not request_state.is_latest_search(search) then
+      notify("[reposcope] Dropped the late answer to: " .. query, 2)
+      if on_superseded then on_superseded() end
+      return
+    end
+
     if err then
       notify("[reposcope] No response from GitLab API: " .. err, 4)
       repo_cache_clear()
