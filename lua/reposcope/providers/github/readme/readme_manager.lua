@@ -33,11 +33,31 @@ local update_preview = require("reposcope.ui.preview.preview_manager").update_pr
 local inject_content = require("reposcope.ui.preview.preview_manager").inject_content
 local clear_preview = require("reposcope.ui.preview.preview_manager").clear_preview
 local ui_state = require("reposcope.state.ui.ui_state")
+local get_option = require("reposcope.config").get_option
+local urls_scope = require("reposcope.providers.urls").scope
 
 -- Shown in the preview when a repository has no README we can reach. Plenty of
 -- repositories simply do not carry one, so this is an ordinary outcome of
 -- walking the list — not an error worth a message of its own.
 local UNAVAILABLE_MSG = "README from this repository couldn't be fetched."
+
+---@private
+---@internal
+---Whether `owner/repo_name` is still the selected entry.
+---@param owner string
+---@param repo_name string
+---@return boolean
+local function _is_selected(owner, repo_name)
+  local selected = get_selected_repo()
+  return selected ~= nil and selected.name == repo_name and selected.owner ~= nil and selected.owner.login == owner
+end
+
+---@private
+---@internal
+---The provider on its host, as the README cache files it. An answer that comes after a switch would be filed (and
+---later shown) as the README of the same `owner/repo` on the new one.
+---@return string
+local function _scope() return urls_scope(get_option("provider")) end
 
 ---@private
 ---@internal
@@ -48,9 +68,7 @@ local UNAVAILABLE_MSG = "README from this repository couldn't be fetched."
 ---@param repo_name string
 ---@return nil
 local function _show_unavailable(owner, repo_name)
-  local selected = get_selected_repo()
-  if not selected or selected.name ~= repo_name then return end
-  if not selected.owner or selected.owner.login ~= owner then return end
+  if not _is_selected(owner, repo_name) then return end
 
   local buf = ui_state.buffers.preview
   if not buf then return end
@@ -66,8 +84,9 @@ end
 ---@param branch string
 ---@param uuid string
 ---@param updated_at string|nil
+---@param scope string `_scope()` when the README was asked for
 ---@return nil
-local function _fetch_from_api(owner, repo_name, branch, uuid, updated_at)
+local function _fetch_from_api(owner, repo_name, branch, uuid, updated_at, scope)
   readme_fetch_api(owner, repo_name, branch, function(success, content, err)
     if not success or not content then
       notify("[reposcope] API README fetch failed for " .. owner .. "/" .. repo_name .. ": " .. (err or "not found"), 2)
@@ -77,11 +96,13 @@ local function _fetch_from_api(owner, repo_name, branch, uuid, updated_at)
     end
 
     vim.schedule(function()
+      request_state.end_request(uuid)
+      if _scope() ~= scope then return end
       set_ram(owner, repo_name, content)
       set_file(owner, repo_name, content)
       set_updated_at(owner, repo_name, updated_at)
-      update_preview(owner, repo_name)
-      request_state.end_request(uuid)
+      -- Cached either way, but the preview belongs to the entry selected by now.
+      if _is_selected(owner, repo_name) then update_preview(owner, repo_name) end
     end)
   end)
 end
@@ -158,6 +179,7 @@ function M.prefetch(repo, on_done)
   local owner = repo.owner.login
   local repo_name = repo.name
   local branch = repo.default_branch or "main"
+  local scope = _scope()
 
   if has_fresh(owner, repo_name, repo.updated_at) then return finish(true) end
 
@@ -167,6 +189,10 @@ function M.prefetch(repo, on_done)
   local function store(success, content)
     if not success or not content then return finish(false) end
     vim.schedule(function()
+      if _scope() ~= scope then
+        if on_done then on_done(false) end
+        return
+      end
       set_ram(owner, repo_name, content)
       -- "cached" means "on disk" for `on_done`: a failed write is reported as such.
       local written = set_file(owner, repo_name, content) ~= false
@@ -195,6 +221,7 @@ function M.fetch_for_selected(uuid)
   if request_state.is_request_active(uuid) then return end
   request_state.start_request(uuid)
 
+  local scope = _scope()
   local repo = get_selected_repo()
   if not repo or not repo.name or not repo.owner or not repo.owner.login then
     request_state.end_request(uuid)
@@ -222,25 +249,27 @@ function M.fetch_for_selected(uuid)
   end
 
   if needs_api(repo) then
-    _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at)
+    _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at, scope)
     return
   end
 
   readme_fetch_raw(owner, repo_name, branch, function(success, content, err)
     if success and content then
       vim.schedule(function()
+        request_state.end_request(uuid)
+        if _scope() ~= scope then return end
         set_ram(owner, repo_name, content)
         set_file(owner, repo_name, content)
         set_updated_at(owner, repo_name, repo.updated_at)
-        update_preview(owner, repo_name)
-        request_state.end_request(uuid)
+        -- Cached either way, but the preview belongs to the entry selected by now.
+        if _is_selected(owner, repo_name) then update_preview(owner, repo_name) end
       end)
     else
       -- A missing README.md on `branch` is the common case here, not a fault:
       -- report it to dev mode only and let the API fallback have its turn. It
       -- is the fallback that decides whether the user sees anything.
       notify("[reposcope] Raw README fetch failed for " .. owner .. "/" .. repo_name .. ": " .. (err or "not found"), 2)
-      _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at)
+      _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at, scope)
     end
   end)
 end
