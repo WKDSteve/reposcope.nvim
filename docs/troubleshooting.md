@@ -26,6 +26,11 @@ Every message is also written to `:messages` (silently, no more-prompt) unless
 (noice.nvim and similar) still receives that write as an `echomsg` and may show
 it as its own popup — set `notify_messages = false` there.
 
+A failed clone is the exception: it comes right after the path prompt, where a
+write to `:messages` would stop at a hit-enter prompt. The popup has the line
+that says why, `:Reposcope messages` everything `git` (or `gh`, `curl`, `wget`)
+wrote. A login or a signed query in an address is left out of both.
+
 ## Developer mode
 
 - `:Reposcope toggle-dev` enables debug logging and internal info printing;

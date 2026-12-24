@@ -73,6 +73,28 @@ function M.toast(message)
   vim.schedule(function() notify(message, vim.log.levels.INFO, true) end)
 end
 
+---Says that something failed, as a toast like `M.toast`: no echo, so no hit-enter prompt, however long the reason is.
+--- All of it is in the history (`:Reposcope messages`).
+---@param message string One line for the toast
+---@param details? string The whole text, when it is more than `message`; kept in the history only
+---@return nil
+function M.failure(message, details)
+  vim.schedule(function()
+    if details then
+      pcall(
+        function()
+          require("lib.nvim.notify.popup").deliver(
+            details,
+            vim.log.levels.ERROR,
+            { source = "reposcope", messages = false, toast_min_level = math.huge }
+          )
+        end
+      )
+    end
+    notify(message, vim.log.levels.ERROR, true)
+  end)
+end
+
 ---@param message string The notification message
 ---@param level? number Optional vim.log.levels (default: INFO)
 ---@return nil

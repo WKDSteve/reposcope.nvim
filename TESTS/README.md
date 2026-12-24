@@ -136,7 +136,7 @@ each file in its own nvim (`isolated = "file"`).
 | `readme_fetcher_spec.lua` | all three README fetchers: both routes, the base64 decode, and each refusal |
 | `readme_manager_spec.lua` | all three README managers as one contract (UUID gating, freshness short-circuit, raw→API fallback, the "user navigated away" race), plus GitHub's private-repository shortcut |
 | `repository_manager_spec.lua` | all three search managers' gating and failure handling, and the shape of every provider entrypoint |
-| `clone_spec.lua` | the three argv builders, the three clone managers, `clone_info` and the executor |
+| `clone_spec.lua` | the three argv builders, the three clone managers, `clone_info`, the executor and what a failure is told as |
 
 ### Controllers
 
@@ -251,7 +251,8 @@ an HTML error page.
 `reposcope-clone-dashboard.sheet.lua` and `reposcope-clone-terminal-repos.sheet.lua`
 clone from a bare repository in a temp folder (`sheets/_hosted.lua`) while the
 panel of the real gitsuite.nvim or terminal.nvim is open.
-`sheets/minit-listeners.lua` finds the two (`$GITSUITE_NVIM_DIR`,
+`reposcope-clone-fail.sheet.lua` lets a clone from there fail.
+`sheets/minit-listeners.lua` finds gitsuite.nvim and terminal.nvim (`$GITSUITE_NVIM_DIR`,
 `$TERMINAL_NVIM_DIR`, `.deps/`, beside this checkout); without one its sheet is a
 skip, which it is in CI.
 What only a person can check (a real search with a token, cloning from the real hosts,

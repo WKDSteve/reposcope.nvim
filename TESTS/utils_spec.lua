@@ -239,7 +239,8 @@ return function(H)
     local popup = require("lib.nvim.notify.popup")
     local popup_deliver = popup.deliver
     popup.deliver = function(msg, level, opts)
-      seen[#seen + 1] = { msg = msg, level = level, messages = opts and opts.messages }
+      opts = opts or {}
+      seen[#seen + 1] = { msg = msg, level = level, messages = opts.messages, toast_min_level = opts.toast_min_level }
     end
 
     local ok, err = pcall(function()
@@ -298,12 +299,19 @@ return function(H)
         config.options.notify_messages = true
         dbg.info("an answer")
         dbg.toast("a start")
+        dbg.failure("the reason", "the reason\nand the rest")
         vim.wait(20)
         config.options.notify_messages = saved_messages
-        H.eq(#seen, 2, "info and toast are shown outside dev mode")
+        H.eq(#seen, 4, "info, toast and failure are shown outside dev mode")
         H.eq(seen[1].messages, true, "info follows notify_messages into :messages")
         H.eq(seen[2].msg, "a start", "the toast carries its message")
         H.falsy(seen[2].messages, "and never goes to :messages, whatever notify_messages says")
+        H.eq(seen[3].msg, "the reason\nand the rest", "a failure keeps its whole text")
+        H.eq(seen[3].messages, false, "without an echo, which an error has unless told otherwise")
+        H.eq(seen[3].toast_min_level, math.huge, "in the history only")
+        H.eq(seen[4].msg, "the reason", "and shows one line")
+        H.eq(seen[4].level, vim.log.levels.ERROR, "as an error")
+        H.eq(seen[4].messages, false, "without an echo as well")
 
         H.eq(dbg.no_such_key, nil, "the metatable answers only for dev_mode")
       end)

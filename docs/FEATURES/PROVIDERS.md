@@ -79,7 +79,8 @@ latter two pulling a `.zip` archive instead) when set explicitly.
 
 - **Module:** `providers/github/clone/clone_manager.lua`,
   `providers/github/clone/clone_command.lua`,
-  `controllers/clone_executor.lua`, `controllers/clone_info.lua`
+  `controllers/clone_executor.lua`, `controllers/clone_failure.lua`,
+  `controllers/clone_info.lua`
   (equivalents under `providers/gitlab/clone/` and `providers/codeberg/clone/`)
 - **Config:** `clone.std_dir` (target directory), `clone.type` (`""`
   default → `git`, or `curl`/`wget`/`gh`), `preferred_requesters`,
