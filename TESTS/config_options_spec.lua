@@ -83,6 +83,8 @@ return function(H)
     for name, path in pairs(paths) do
       H.eq(path:sub(1, #cache_dir), cache_dir, name .. " lives inside cache_dir")
     end
+    -- `readme` holds the 404 pages that curl stored as READMEs up to 0.1.
+    H.eq(paths.readme, cache_dir .. "/readmes", "the README cache does not read the folder of 0.1")
     H.contains(paths.readme_meta, "readme_meta.json", "the freshness sidecar is named for what it holds")
     H.contains(paths.session, "session.json", "as is the session file")
     H.contains(paths.favorites, "favorites.json", "the favorites file")

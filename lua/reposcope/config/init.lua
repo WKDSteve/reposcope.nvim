@@ -216,9 +216,11 @@ function M.setup(opts)
   set_prompt_fields(M.options.prompt_fields)
 end
 
----Returns the current filecache directory
+---Returns the current filecache directory. Not `readme`, its name up to 0.1: with `curl` that one also
+---holds the "404: Not Found" page of every repository without a README.md, and nothing tells such a
+---file from a real README. Starting over costs one request per README.
 ---@return string The current filecache directory
-function M.get_readme_filecache_dir() return filecache_path .. "/readme" end
+function M.get_readme_filecache_dir() return filecache_path .. "/readmes" end
 
 ---Returns the absolute path of the README freshness-metadata file
 ---@return string

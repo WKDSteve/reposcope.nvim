@@ -12,6 +12,8 @@ Neovim restarts without a re-fetch.
 - **Module:** `cache/readme_cache.lua` (`M.get`, `M.has`, `M.set_ram`,
   `M.set_file`, `M.get_file`, `M.clear`, `M.clear_all`)
 - **Config:** cache directory resolved via `config.get_readme_filecache_dir()`
+  (`stdpath("cache")/reposcope/data/readmes`). The folder `readme` beside it is
+  from 0.1, is no longer read and can be deleted.
 
 ## README staleness detection, RAM pre-warming, and background pre-caching
 
