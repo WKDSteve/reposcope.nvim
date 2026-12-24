@@ -248,7 +248,13 @@ local server.
 `reposcope-archive-curl.sheet.lua` and `reposcope-archive-wget.sheet.lua` download
 clone archives from the same server, which answers a branch it does not have with
 an HTML error page.
-What only a person can check (a real search with a token, cloning, GitLab,
+`reposcope-clone-dashboard.sheet.lua` and `reposcope-clone-terminal-repos.sheet.lua`
+clone from a bare repository in a temp folder (`sheets/_hosted.lua`) while the
+panel of the real gitsuite.nvim or terminal.nvim is open.
+`sheets/minit-listeners.lua` finds the two (`$GITSUITE_NVIM_DIR`,
+`$TERMINAL_NVIM_DIR`, `.deps/`, beside this checkout); without one its sheet is a
+skip, which it is in CI.
+What only a person can check (a real search with a token, cloning from the real hosts,
 the `<C-p>` image) stays in the checklist.
 
 ## Adding a spec

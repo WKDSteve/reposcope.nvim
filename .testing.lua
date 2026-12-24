@@ -23,7 +23,8 @@ return {
   -- Environment variables the specs read; a child editor inherits an allowlist only (never secrets).
   -- HOVER_NVIM_DIR: the way hover.nvim reaches the test sheets from the worktree of `ci commit`, where it is no
   -- sibling (TESTS/minimal_init.lua finds it, only the sheets put it on their runtimepath).
-  env_allow = { "MAGICK_*", "HOVER_NVIM_DIR" },
+  -- GITSUITE_NVIM_DIR, TERMINAL_NVIM_DIR: the same for TESTS/sheets/minit-listeners.lua.
+  env_allow = { "MAGICK_*", "HOVER_NVIM_DIR", "GITSUITE_NVIM_DIR", "TERMINAL_NVIM_DIR" },
   -- Guards (docs/GUARDS.md): the suite is clean for all of them, so every one is an error.
   guards = {
     fs = "error",
