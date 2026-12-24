@@ -271,6 +271,13 @@ return function(H)
     H.eq(metric.err, "HTTP 403", "the log keeps to the status: the reason can name the user's address")
 
     H.eq(answer('{"message":{"base":["x"]}}\n400', 0).err, "curl request failed (HTTP 400)", "a reason that is no text")
+    for _, status in ipairs({ "300", "302", "399" }) do
+      got, metric = answer('{"message":"Go to https://login.example/?back=x"}\n' .. status, 0)
+      H.eq(got.body, nil, "the body of a redirect is no answer: " .. status)
+      H.eq(got.err, ("curl request failed (HTTP %s: redirected, not followed)"):format(status), "without the address")
+      H.eq(metric.status, tonumber(status), "with its status in the log")
+    end
+    H.eq(answer("x\n299", 0).body, "x", "everything below 300 is an answer")
     H.eq(answer("\n500", 0).err, "curl request failed (HTTP 500)", "an empty body")
     H.eq(answer("\n404", 22).err, "curl request failed (HTTP 404)", "`fail` in ~/.curlrc hides no status")
     H.eq(answer("\n000", 7).err, "curl request failed (code 7)", "no answer at all stays curl's exit code")
