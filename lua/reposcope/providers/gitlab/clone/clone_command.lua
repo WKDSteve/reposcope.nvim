@@ -5,7 +5,8 @@
 --- the configured tool (gh is not supported for GitLab; git/curl/wget are).
 --- GitLab's archive download convention differs from GitHub's, so the zip URL
 --- is built from GitLab's own `/-/archive/<branch>/<repo>-<branch>.zip` route
---- instead of a generic `.git`-suffix substitution.
+--- (a slash of the branch is a dash in the file name) instead of a generic
+--- `.git`-suffix substitution.
 
 ---@class GitlabCloneCommandBuilder : CloneCommandBuilderModule
 local M = {}
@@ -33,7 +34,10 @@ function M.build_command(clone_type, repo_url, output_dir, branch)
     owner, repo = repo_url:match("^https?://[^/]+/(.+)/([^/]+)%.git$")
   end
   repo = repo or repo_url:match("([^/]+)%.git$") or output_dir:match("([^/]+)$")
-  branch = (branch and branch ~= "") and urlencode_path(branch) or "HEAD"
+  if not branch or branch == "" then branch = "HEAD" end
+  -- GitLab takes everything up to the last slash as the ref, so the file name must have none: `a/b` is `<repo>-a-b.zip`.
+  local file = urlencode_path(repo .. "-" .. branch:gsub("/", "-"))
+  branch = urlencode_path(branch)
 
   if clone_type == "curl" or clone_type == "wget" then
     local zip_url = html
@@ -43,9 +47,7 @@ function M.build_command(clone_type, repo_url, output_dir, branch)
       .. "/-/archive/"
       .. branch
       .. "/"
-      .. repo
-      .. "-"
-      .. branch
+      .. file
       .. ".zip"
 
     if clone_type == "curl" then
