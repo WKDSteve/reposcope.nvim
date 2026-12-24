@@ -84,7 +84,8 @@ local subcommands = {
     run = function(args) apply_filter(table.concat(args, " ")) end,
     arg_desc = "Substring of owner/name: description (omit to reset)",
     arg_name = "text",
-    -- Completes against the list actually on screen. The filter is a
+    -- Completes against all results of the search, which is what a filter
+    -- searches, also those the present filter hides. The filter is a
     -- substring over `owner/name: description`, so the owners and names in
     -- the current result set are the only candidates that can match anything
     -- -- guessing at one and getting an empty list back was the whole
@@ -95,7 +96,7 @@ local subcommands = {
     complete = function(arg_lead)
       local ok, cache = pcall(require, "reposcope.cache.repository_cache")
       if not ok then return {} end
-      local items = (cache.get() or {}).items or {}
+      local items = cache.get_all_items()
 
       local lead = (arg_lead or ""):lower()
       local seen, out = {}, {}

@@ -112,7 +112,7 @@ available for subcommand names and, where noted, their arguments.
 | `close`             | –                      | Close all Reposcope windows and buffers                                |
 | `prompt`            | `[field ...]`          | Reload visible prompt fields (default: `keywords owner language`)      |
 | `sort`              | –                      | Open an interactive menu to sort the repository list                   |
-| `filter`            | `[text]`               | Filter the repository list by substring (no args resets the list). Completes against the names and owners actually on screen |
+| `filter`            | `[text]`               | Filter the repository list by substring (no args resets the list). Completes against the names and owners in the results of the search |
 | `filter-prompt`     | –                      | Open a floating prompt to filter repositories interactively            |
 | `filter-clear`      | –                      | Clear the active filter and show the full list again                   |
 | `providers`         | –                      | List available providers and mark the active one                      |

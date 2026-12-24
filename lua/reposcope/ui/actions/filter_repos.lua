@@ -10,7 +10,7 @@
 local M = {}
 
 -- Cache
-local repository_cache_get = require("reposcope.cache.repository_cache").get
+local get_all_items = require("reposcope.cache.repository_cache").get_all_items
 local repository_cache_set = require("reposcope.cache.repository_cache").set
 local restore_relevance_sorting = require("reposcope.cache.repository_cache").restore_relevance_sorting
 -- UI
@@ -23,7 +23,8 @@ local notify = require("reposcope.utils.debug").notify
 ---@type string
 local _current_filter = ""
 
----Applies a substring filter to the current repository list or resets it if query is empty.
+---Applies a substring filter to all results of the search, not to what a filter before it left over, or resets it if
+--- query is empty.
 ---@param query string Case-insensitive substring to search for
 ---@return nil
 function M.apply_filter(query)
@@ -41,12 +42,17 @@ function M.apply_filter(query)
   end
 
   local filtered = {}
-  for _, repo in ipairs(repository_cache_get().items or {}) do
+  for _, repo in ipairs(get_all_items()) do
     local full = (repo.owner.login .. "/" .. repo.name .. ": " .. (repo.description or "")):lower()
     if full:find(query, 1, true) then table.insert(filtered, repo) end
   end
 
   repository_cache_set({ total_count = #filtered, items = filtered }, false)
+
+  -- The full list is in relevance order. `apply_sort` draws the list as well. Required here: it uses this module.
+  local by = require("reposcope.ui.actions.sort_prompt")
+  if by.get_current_sort() ~= "relevance" and #filtered > 0 then return by.apply_sort(by.get_current_sort()) end
+
   display_repositories()
   fetch_readme_for_selected()
 end

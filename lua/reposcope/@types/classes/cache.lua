@@ -54,6 +54,7 @@
 ---@class RepositoryCacheModule
 ---@field set fun(json: RepositoryResponse, is_original?: boolean): nil Caches the repository response
 ---@field get fun(): RepositoryResponse Returns the currently cached repositories
+---@field get_all_items fun(): Repository[] Returns every result of the last search, also those a filter hides
 ---@field get_by_name fun(repo_name: string): Repository|nil Returns a repository object by name
 ---@field get_selected fun(): Repository|nil Returns the currently selected repository
 ---@field parse_line fun(line: string): string|nil, string|nil Owner and name of a list row ("owner/name: description")

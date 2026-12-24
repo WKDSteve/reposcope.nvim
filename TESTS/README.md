@@ -109,6 +109,7 @@ each file in its own nvim (`isolated = "file"`).
 | | |
 | --- | --- |
 | `repository_cache_spec.lua` | what a decoded API response turns into, what the list buffer shows, and the fields the API omits |
+| `filter_full_list_spec.lua` | a new filter searches all results and not what the filter before it left over |
 | `repository_cache_selection_spec.lua` | resolving the selection out of the real list buffer, and the relevance snapshot behind `:Reposcope sort relevance` |
 | `readme_cache_spec.lua` | RAM/disk tiering, the path sanitiser (a name off the network cannot escape the cache directory), the freshness sidecar, clearing, and the startup warm-up |
 

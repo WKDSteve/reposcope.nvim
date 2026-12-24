@@ -75,7 +75,7 @@ subcommand; remaining arguments are forwarded to it.
 | Command                    | Description                                                            |
 | -------------------------- | ---------------------------------------------------------------------- |
 | `:Reposcope sort`          | Opens an interactive selection menu to choose a sort mode              |
-| `:Reposcope filter {text}` | Filters the currently shown repositories by case-insensitive substring |
+| `:Reposcope filter {text}` | Filters the results of the search by case-insensitive substring        |
 | `:Reposcope filter-prompt` | Opens a floating prompt window to input a filter string interactively  |
 | `:Reposcope filter-clear`  | Clears any active filter and shows all repositories, still sorted      |
 
@@ -146,14 +146,15 @@ Example:
 
 #### `:Reposcope filter {text}`
 
-Filters the current list of repositories using a case-insensitive substring
-match.
+Filters the results of the last search using a case-insensitive substring
+match. A new filter replaces the one before and searches all results again.
 The input is matched against the format: `owner/name: description`.
 
 > If called without arguments, it shows all results again, in the active sort mode.
 
-**`<Tab>` completes against the list actually on screen**: the
-repository names and owners in the current result set, prefix-matched. Those
+**`<Tab>` completes against the results of the search**: the repository
+names and owners in the current result set, also those the present filter
+hides, prefix-matched. Those
 are the only candidates that can match anything, since the filter is a
 substring over `owner/name: description` — guessing at one and getting an
 empty list back was the whole friction. Owners are offered alongside names
