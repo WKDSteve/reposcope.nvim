@@ -1,6 +1,7 @@
 -- The clone prompt takes `~/<folder>` and `$VAR` (tasks reposcope.nvim/abnahme-runde-reposcope-nvim-im-echten-editor,
 -- the second round of the acceptance): typed at the real prompt of <C-c>, the real git clones into the folder they
--- name -- no folder called `~` appears in the working directory, no "Invalid path". No network: git's
+-- name -- no folder called `~` appears in the working directory, no "Invalid path". $VAR is $REPOS_DIR, which is also
+-- the folder the prompt offers when clone.std_dir is not set. HOME and REPOS_DIR are temp folders. No network: git's
 -- `url.<base>.insteadOf` sends https://github.com/ to a bare repository in a temp folder (as `reposcope.clone-real`).
 return {
   id = "reposcope.clone-paths",
@@ -13,9 +14,13 @@ return {
   },
   steps = {
     {
-      lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
-      local base = vim.fs.normalize(vim.fn.tempname())
+      lua = [[local base = vim.fs.normalize(vim.fn.tempname())
       vim.fn.mkdir(base, "p")
+      -- before anything of the plugin is loaded: its default for clone.std_dir reads the variable once
+      _G.var_dir = base .. "/var-target"
+      vim.fn.mkdir(_G.var_dir, "p")
+      vim.env.REPOS_DIR = _G.var_dir
+      dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
       local gitconfig = base .. "/gitconfig"
       vim.fn.writefile({}, gitconfig)
       vim.env.GIT_CONFIG_GLOBAL = gitconfig
@@ -42,16 +47,13 @@ return {
       vim.fn.mkdir(_G.home .. "/tilde-target", "p")
       vim.env.HOME = _G.home
       vim.env.USERPROFILE = _G.home
-      _G.var_dir = base .. "/var-target"
-      vim.fn.mkdir(_G.var_dir, "p")
-      vim.env.REPOSCOPE_SHEET_DIR = _G.var_dir
       _G.setup({ readme_precache_count = 0, clone = { std_dir = _G.clone_dir, type = "git" } })
       _G.cloned_events = {}
       vim.api.nvim_create_autocmd("User", {
         pattern = "ReposcopeCloned",
         callback = function(a) _G.cloned_events[#_G.cloned_events + 1] = a.data end,
       })]],
-      note = "a bare repository for bob/lantern, git sent there; a home with tilde-target/ and a folder named by $REPOSCOPE_SHEET_DIR",
+      note = "a bare repository for bob/lantern, git sent there; a home with tilde-target/ and a folder named by $REPOS_DIR",
     },
     { keys = ":Reposcope start<CR>" },
     { wait = [[_G.in_field("keywords") and vim.fn.mode() == "i"]] },
@@ -75,15 +77,29 @@ return {
     },
     { expect = [[vim.fn.mode() == "i" and _G.in_field("keywords")]], note = "back in the prompt" },
     { input = "<C-c>", note = "clone again" },
-    { input = "<C-u>$REPOSCOPE_SHEET_DIR<CR>", note = "type $REPOSCOPE_SHEET_DIR" },
+    { input = "<C-u>$REPOS_DIR<CR>", note = "type $REPOS_DIR" },
     { wait = [[#_G.cloned_events == 2]], timeout = 30000, note = "the second real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[2].path) == vim.fs.normalize(_G.var_dir .. "/lantern")
         and vim.fn.isdirectory(_G.var_dir .. "/lantern/.git") == 1]],
       note = "into the value of the variable",
     },
-  },
-  manual = {
-    "In the real config: <C-c> with ~/<an existing folder> and with $REPOS_DIR clones there (a real repository from the network)",
+    {
+      expect = [[vim.fn.isdirectory(vim.fn.getcwd() .. "/$REPOS_DIR") == 0 and #vim.fn.readdir(_G.clone_dir) == 0]],
+      note = "no folder called $REPOS_DIR, and nothing in the folder the prompt offered",
+    },
+    {
+      lua = [[vim.fn.delete(_G.var_dir .. "/lantern", "rf")
+      _G.setup({ readme_precache_count = 0, clone = { type = "git" } })]],
+      note = "clone.std_dir not set, $REPOS_DIR empty again",
+    },
+    { input = "<C-c>", note = "clone again" },
+    { input = "<CR>", note = "take the offered folder" },
+    { wait = [[#_G.cloned_events == 3]], timeout = 30000, note = "the third real clone finished" },
+    {
+      expect = [[vim.fs.normalize(_G.cloned_events[3].path) == vim.fs.normalize(_G.var_dir .. "/lantern")
+        and vim.fn.isdirectory(_G.var_dir .. "/lantern/.git") == 1]],
+      note = "the prompt offered $REPOS_DIR",
+    },
   },
 }
