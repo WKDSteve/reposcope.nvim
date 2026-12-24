@@ -82,10 +82,26 @@ function M.setup(opts)
   if config.get_option("hover") ~= false then require("reposcope.hover").setup() end
 end
 
+---@private
+---Whether a prompt field to type into is on screen.
+---@return boolean
+local function has_prompt()
+  for field, win in pairs(ui_state.windows.prompt or {}) do
+    if field ~= "prefix" and type(win) == "number" and nvim_win_is_valid(win) then return true end
+  end
+  return false
+end
+
 ---Opens the Reposcope UI. Captures caller position, creates background, preview, list, and prompt windows, and sets keymaps.
 ---@return nil
 function M.open_ui()
   notify("[reposcope] REPOSCOPE START")
+  if not ui_state.is_closed() then
+    -- Open already: a second set of prompt windows would replace the first in the state, and no close would find
+    -- those again. Without a prompt (its windows were closed by hand) the rest is taken down first.
+    if has_prompt() then return require("reposcope.ui.prompt.prompt_focus").focus_first_input() end
+    M.close_ui()
+  end
   ui_state.set_closed(false)
 
   -- Size the UI to the editor as it is NOW. Every layout module used to
@@ -147,14 +163,15 @@ function M.close_ui()
   -- save row number in list
   ui_state.list.last_selected_line = list_window.highlighted_line
 
-  -- set focus back to caller position
-  if nvim_win_is_valid(ui_state.invocation.win) then
-    nvim_set_current_win(ui_state.invocation.win)
-    nvim_win_set_cursor(ui_state.invocation.win, {
-      ui_state.invocation.cursor.row,
-      ui_state.invocation.cursor.col,
-    })
+  -- set focus back to caller position, once: a second close must not move the cursor there again
+  local win, cursor = ui_state.invocation.win, ui_state.invocation.cursor
+  if win and nvim_win_is_valid(win) then
+    nvim_set_current_win(win)
+    -- The text may have become shorter meanwhile (a reload): the last line is then as near as it gets.
+    local row = math.min(cursor.row or 1, vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(win)))
+    pcall(nvim_win_set_cursor, win, { row, cursor.col or 0 })
   end
+  ui_state.reset("invocation")
 
   -- Close all Reposcope-related buffers as well
   local bufs = ui_state.get_buffers()
