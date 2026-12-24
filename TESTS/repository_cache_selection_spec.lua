@@ -89,6 +89,18 @@ return function(H)
     show({ "someone-else/telescope.nvim: Find files" })
     H.eq(cache.get_selected(), nil, "the owner has to match as well as the name")
 
+    -- A narrow window cuts the row inside `owner/name`: the row still stands for its repository.
+    local long = { { name = "a-very-long-repository-name", owner = { login = "a-long-organisation" } } }
+    cache.set({ total_count = 1, items = vim.deepcopy(long) })
+    for _, row in ipairs({ "a-long-organisation/a-very-l...", "a-long-org..." }) do
+      show({ row })
+      selected = cache.get_selected()
+      H.eq(selected and selected.name, "a-very-long-repository-name", "a cut row resolves to its repository: " .. row)
+    end
+    show({ "somebody-else/a-very-l..." })
+    H.eq(cache.get_selected(), nil, "but only to the one it was cut from")
+    cache.set({ total_count = #items, items = vim.deepcopy(items) })
+
     -- A wiped buffer is caught rather than raising out of nvim_buf_get_lines.
     local doomed = vim.api.nvim_create_buf(false, true)
     ui_state.buffers.list = doomed
