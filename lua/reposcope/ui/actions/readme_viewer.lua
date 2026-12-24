@@ -88,7 +88,7 @@ local function _prepare_readme_buffer(content)
     return nil
   end
 
-  nvim_buf_set_lines(buf, 0, -1, false, vim.split(content, "\n"))
+  nvim_buf_set_lines(buf, 0, -1, false, require("reposcope.utils.text").split_lines(content))
   vim.bo[buf].modifiable = false
   vim.bo[buf].readonly = true
   vim.bo[buf].bufhidden = "wipe"
