@@ -73,6 +73,28 @@ return function(H)
   H.eq(config.options.results_limit, DEFAULTS.results_limit, "a wrong-typed option falls back to its default")
   config.setup({})
 
+  -- So does a number that cannot be a number of results; setup() names it.
+  do
+    local debug = require("reposcope.utils.debug")
+    local real_notify, said = debug.notify, {}
+    debug.notify = function(msg) said[#said + 1] = msg end
+    local ok_limit, err_limit = pcall(function()
+      for _, bad in ipairs({ 0, -1, 2.5, math.huge }) do
+        said = {}
+        config.setup({ results_limit = bad })
+        H.eq(config.options.results_limit, DEFAULTS.results_limit, "results_limit = " .. bad .. " becomes the default")
+        H.contains(said[1], "results_limit (expected a whole number from 1", "and is reported")
+      end
+      said = {}
+      config.setup({ results_limit = 500 })
+      H.eq(config.options.results_limit, 500, "more than a provider answers is no error, each provider caps it")
+      H.eq(#said, 0, "and is not reported")
+    end)
+    debug.notify = real_notify
+    config.setup({})
+    if not ok_limit then error(err_limit, 0) end
+  end
+
   -- A layout the UI does not build is reported at setup() and the default applies.
   do
     local debug = require("reposcope.utils.debug")

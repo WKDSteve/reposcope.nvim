@@ -73,7 +73,7 @@ Advanced setup:
     metrics = true,                    -- enable request logging & metrics
     notify_messages = true,            -- also record popups in :messages (silently)
     readme_precache_count = 5,         -- pre-cache top N search results' READMEs (0 disables)
-    results_limit = 25,                -- maximum search results per query
+    results_limit = 25,                -- results per query (at most 100, Codeberg 50)
     hover = true,                      -- register the hover.nvim source (no-op without it)
   })
 

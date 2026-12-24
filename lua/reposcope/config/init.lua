@@ -20,6 +20,7 @@ local M = {}
 
 -- Utility Modules (Protection and Debugging)
 local set_prompt_fields = require("reposcope.ui.prompt.prompt_config").set_fields
+local is_valid_limit = require("reposcope.providers.page_size").is_valid
 
 -- Deep-copied so this module never writes through to the `DEFAULTS` table
 -- cached in `package.loaded` -- the env resolution below would otherwise
@@ -143,6 +144,10 @@ local function validate_option_types(clean)
   if type(clean.layout) == "string" and clean.layout ~= "default" then
     wrong[#wrong + 1] = ('layout (only "default" is implemented, got %q)'):format(clean.layout)
     clean.layout = nil
+  end
+  if clean.results_limit ~= nil and not is_valid_limit(clean.results_limit) then
+    wrong[#wrong + 1] = ("results_limit (expected a whole number from 1, got %s)"):format(tostring(clean.results_limit))
+    clean.results_limit = nil
   end
   if #wrong > 0 then
     table.sort(wrong)

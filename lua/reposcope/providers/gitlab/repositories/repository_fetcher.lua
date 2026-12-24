@@ -23,16 +23,18 @@ local request_state = require("reposcope.state.requests_state")
 -- Utilities
 local notify = require("reposcope.utils.debug").notify
 local urlencode = require("reposcope.utils.encoding").urlencode
+local page_size = require("reposcope.providers.page_size").get
 
 -- Constants
-local GITLAB_API_SEARCH_PATH = "/projects?search=%s&order_by=star_count&sort=desc"
+local GITLAB_API_SEARCH_PATH = "/projects?search=%s&order_by=star_count&sort=desc&per_page=%d"
 
 ---Builds the full GitLab API URL from a query
 ---@param query string
 ---@return string
 function M.build_url(query)
   local encoded_query = urlencode(query or "")
-  return require("reposcope.providers.urls").api("gitlab") .. string.format(GITLAB_API_SEARCH_PATH, encoded_query)
+  local path = string.format(GITLAB_API_SEARCH_PATH, encoded_query, page_size("gitlab"))
+  return require("reposcope.providers.urls").api("gitlab") .. path
 end
 
 ---@private

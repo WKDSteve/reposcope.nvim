@@ -16,7 +16,7 @@
 ---@field gitlab_token? string Optional GitLab token for authenticated API calls
 ---@field codeberg_token? string Optional Codeberg token for authenticated API calls
 ---@field providers table<string, {base_url: string, send_token: boolean}> Per provider ("github", "gitlab", "codeberg"): `base_url` replaces its public host ("" keeps it), `send_token` lets the token go there (https only)
----@field results_limit number Maximum number of search results to show
+---@field results_limit integer Results requested per search (at most 100, Codeberg 50)
 ---@field hover boolean Register a hover.nvim source for `owner/repo` slugs whose README is cached (a no-op without hover.nvim)
 ---@field layout LayoutType Default layout for result view
 ---@field clone CloneOptions Options related to downloading/cloning repositories

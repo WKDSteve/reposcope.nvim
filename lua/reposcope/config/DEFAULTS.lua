@@ -23,7 +23,7 @@ local defaults = {
     gitlab = { base_url = "", send_token = false },
     codeberg = { base_url = "", send_token = false },
   },
-  results_limit = 25, -- Default result limit for search queries
+  results_limit = 25, -- Results per search, a whole number from 1; at most 100 (GitHub, GitLab) or 50 (Codeberg)
   layout = "default", -- Default UI layout
   clone = {
     -- Placeholder, overwritten in config/init.lua right after this table is
