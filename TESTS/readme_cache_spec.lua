@@ -208,6 +208,12 @@ return function(H)
       -- it must not touch the backup that already preserves the original.
       cache.set_updated_at("o", "r", "2026-02-02")
       H.eq(H.read(corrupt_path), "{not json", "a later save does not overwrite the existing backup")
+
+      vim.fn.writefile({ "{other" }, meta_path)
+      reload().set_updated_at("o", "r", "2026-02-03")
+      H.eq(H.read(meta_path .. ".corrupt.2"), "{other", "a second broken version has a file of its own")
+      H.eq(H.read(corrupt_path), "{not json", "and the first one is still there")
+      vim.fn.delete(meta_path .. ".corrupt.2")
       vim.fn.delete(corrupt_path)
     end
 
