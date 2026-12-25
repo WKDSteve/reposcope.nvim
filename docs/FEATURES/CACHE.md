@@ -32,7 +32,7 @@ Three related mechanisms around the README cache:
 
 - **Module:** `cache/readme_cache.lua` (`M.has_fresh`, `M.set_updated_at`,
   `M.get_cached_updated_at`, `M.warm_ram_from_file_cache`),
-  `controllers/provider_controller.lua`
+  `controllers/repository_ui_loader.lua`
 - **Config:** `readme_precache_count` (default `5`, `0` disables
   pre-caching)
 

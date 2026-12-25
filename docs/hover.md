@@ -86,7 +86,7 @@ tell `a__b/c` from `a/b__c`).
 
 Limits: GitHub only (the cache layout is per provider, and only GitHub's
 README endpoint takes an unknown default branch); unauthenticated requests
-are rate-limited unless `github_token` is set.
+are rate-limited unless `github_token` is set (or `gh` is logged in).
 
 ## Ordering
 

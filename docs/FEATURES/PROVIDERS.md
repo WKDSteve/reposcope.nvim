@@ -73,8 +73,7 @@ provider's content API when the raw fetch fails (private repos, missing
 
 ## Clone repo with tool of choice (`git`, `gh`, `curl`, `wget`)
 
-Clones the selected repository using whichever tool is configured or
-available — `git clone` by default, or `gh repo clone`/`curl`/`wget` (the
+Clones the selected repository with the tool set in `clone.type` — `git clone` by default, or `gh repo clone`/`curl`/`wget` (the
 latter two pulling a `.zip` archive instead) when set explicitly.
 
 - **Module:** `providers/github/clone/clone_manager.lua`,
@@ -83,8 +82,7 @@ latter two pulling a `.zip` archive instead) when set explicitly.
   `controllers/clone_info.lua`
   (equivalents under `providers/gitlab/clone/` and `providers/codeberg/clone/`)
 - **Config:** `clone.std_dir` (target directory), `clone.type` (`""`
-  default → `git`, or `curl`/`wget`/`gh`), `preferred_requesters`,
-  `request_tool`
+  default → `git`, or `curl`/`wget`/`gh`)
 - **Keymaps:** `<C-c>` in the prompt (see
   [BINDINGS.md](../BINDINGS.md#1-keymaps))
 - **Event:** after a successful `git`/`gh` clone `controllers/clone_executor.lua`

@@ -39,7 +39,7 @@ session file.
 
 Every real search increments a persisted run-count for the exact query
 built, with no opt-in needed — recorded locally only. `queries list`
-prints the top 10, most-frequent first.
+shows the top 10, most-frequent first.
 
 - **Module:** `state/query_stats.lua` (`M.top`, `M.clear_all`)
 - **Usercmds:** `:Reposcope queries list|clear` (see

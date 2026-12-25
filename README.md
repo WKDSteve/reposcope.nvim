@@ -75,8 +75,8 @@ question each page answers.
 ### Configuration
 
 - [What you get with the defaults](docs/what-you-get.md) — the full command surface at a glance.
-- [All options](docs/configuration.md) — every `setup()` option with its default, the progress indicator, README caching, and the image preview.
-- [Authentication](docs/authentication.md) — tokens per provider, and why a `gh auth login` session is not enough.
+- [All options](docs/configuration.md) — every `setup()` option with its default, README caching, and the image preview.
+- [Authentication](docs/authentication.md) — tokens per provider, and what the `gh` backend uses without one.
 - [Command reference](docs/commands.md) — every `:Reposcope` subcommand, with syntax, flags and examples.
 - [Bindings](docs/BINDINGS.md) — the authoritative table of keymaps, user commands and autocommands, each pointing at the code that defines it.
 
