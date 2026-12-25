@@ -80,6 +80,27 @@ function M.get_total_requests()
   }
 end
 
+---Changes of the log files, in the order they came.
+---@type (fun())[]
+local _queue = {}
+local _writing = false
+
+---@private
+---@internal
+---Runs the queued changes one after the other. `fs_json.write` waits with `vim.wait` when Windows refuses the rename,
+---and that runs the next scheduled change in the middle of this one: it would read the log without this entry, and
+---its own would be lost with the write that is still open.
+---@return nil
+local function run_queue()
+  if _writing then return end
+  _writing = true
+  while #_queue > 0 do
+    local ok, err = pcall(table.remove(_queue, 1))
+    if not ok then notify("[reposcope] Failed to log a request: " .. tostring(err), vim.log.levels.ERROR) end
+  end
+  _writing = false
+end
+
 ---@private
 ---@internal
 ---Logs request details to request_log.json in JSON object format
@@ -109,7 +130,7 @@ local function log_request(uuid, data)
     return
   end
 
-  vim.schedule(function()
+  _queue[#_queue + 1] = function()
     local logs = {}
 
     -- Read existing log file if available
@@ -177,7 +198,8 @@ local function log_request(uuid, data)
       notify("[reposcope] Failed to write logs to JSON: " .. tostring(err), 5)
       return
     end
-  end)
+  end
+  vim.schedule(run_queue)
 end
 
 ---Increases the successful request count

@@ -170,12 +170,16 @@ return function(H)
     end
   end
   config.get_option = get_option
-  -- Written behind vim.schedule, one entry per failed request.
-  local logged = ""
-  vim.wait(5000, function()
+  -- Written behind vim.schedule, one entry per request; none may be missing.
+  local logged, entries = "", 0
+  local requests = #urls.NAMES * 3 * #failures
+  vim.wait(10000, function()
     logged = vim.uv.fs_stat(logfile) and H.read(logfile) or ""
-    return select(2, logged:gsub("api_failed", "")) >= 30
+    local decoded, log = pcall(vim.json.decode, logged)
+    entries = decoded and vim.tbl_count(log) or 0
+    return entries >= requests
   end)
+  H.eq(entries, requests, "every request is in the log")
   H.contains(logged, "gitlab.com", "the failed requests were logged")
   lacks_every_token(logged, "the request log")
 
