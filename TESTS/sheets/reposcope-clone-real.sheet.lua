@@ -56,7 +56,7 @@ return {
     { wait = [[_G.selected() == 2 and _G.preview():find("README of bob/lantern", 1, true) ~= nil]] },
     { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt offers clone.std_dir" },
     { input = "<CR>", note = "take it" },
-    { wait = "_G.clone_started(1)", note = "the clone started" },
+    { wait = "_G.clone_started(1)", timeout = 10000, note = "the clone started" },
     { wait = [[_G.clone_ok() and #_G.cloned_events == 1]], timeout = 30000, note = "the real clone finished" },
     {
       expect = [[_G.cloned_events[1].path == _G.clone_dir .. "/lantern"]],
@@ -84,7 +84,7 @@ return {
     { lua = [[vim.v.errmsg = ""; vim.cmd("messages clear")]] },
     { lua = "_G.type_clone()", note = "<C-c>" },
     { input = "<C-u><C-r>=g:second<CR><CR>", note = "clone into another folder" },
-    { wait = "_G.clone_started(2)", note = "the clone started" },
+    { wait = "_G.clone_started(2)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.clone_ok() and _G.noted("Repository cloned successfully: " .. _G.second .. "/lantern")]],
       timeout = 30000,

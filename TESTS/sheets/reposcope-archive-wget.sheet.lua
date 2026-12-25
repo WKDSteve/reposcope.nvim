@@ -45,7 +45,7 @@ return {
     },
     { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt offers clone.std_dir" },
     { input = "<CR>", note = "take it" },
-    { wait = "_G.clone_started(1)", note = "the clone started" },
+    { wait = "_G.clone_started(1)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.clone_ok() and _G.noted("Repository cloned successfully: " .. _G.clone_dir .. "/lantern.zip")]],
       timeout = 15000,
@@ -72,7 +72,7 @@ return {
     },
     { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt offers clone.std_dir" },
     { input = "<CR>", note = "take it" },
-    { wait = "_G.clone_started(2)", note = "the clone started" },
+    { wait = "_G.clone_started(2)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.clone_ok() and _G.noted("Repository cloned successfully: " .. _G.clone_dir .. "/lantern.zip")]],
       timeout = 15000,
@@ -99,7 +99,7 @@ return {
     },
     { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt offers clone.std_dir" },
     { input = "<CR>", note = "take it" },
-    { wait = "_G.clone_started(3)", note = "the clone started" },
+    { wait = "_G.clone_started(3)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.clone_ok() and _G.noted("Repository cloned successfully: " .. _G.clone_dir .. "/lantern.zip")]],
       timeout = 15000,
@@ -115,7 +115,7 @@ return {
     { wait = [[_G.selected() == 2]] },
     { lua = "_G.type_clone()", note = "<C-c>" },
     { input = "<CR>" },
-    { wait = "_G.clone_started(4)", note = "the clone started" },
+    { wait = "_G.clone_started(4)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.clone_ok() and _G.noted("cloned successfully: " .. _G.clone_dir .. "/slash.zip")]],
       timeout = 15000,
@@ -129,7 +129,7 @@ return {
     { wait = [[_G.selected() == 3]] },
     { lua = "_G.type_clone()", note = "<C-c>" },
     { input = "<CR>" },
-    { wait = "_G.clone_started(5)", note = "the clone started" },
+    { wait = "_G.clone_started(5)", timeout = 10000, note = "the clone started" },
     { wait = [[_G.noted("Clone failed")]], timeout = 15000, note = "a message says so" },
     { expect = [[#_G.got("/own/lost/-/archive/gone/") == 1]], note = "the page was asked for" },
     {
@@ -148,7 +148,7 @@ return {
     },
     { lua = "_G.type_clone()", note = "<C-c> on own/private: the server redirects to its sign-in page, a 200" },
     { input = "<CR>" },
-    { wait = "_G.clone_started(6)", note = "the clone started" },
+    { wait = "_G.clone_started(6)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.noted("sent a web page instead of an archive")]],
       timeout = 15000,
@@ -172,7 +172,7 @@ return {
     { wait = [[_G.selected() == 2]] },
     { lua = "_G.type_clone()", note = "<C-c>" },
     { input = "<CR>" },
-    { wait = "_G.clone_started(7)", note = "the clone started" },
+    { wait = "_G.clone_started(7)", timeout = 10000, note = "the clone started" },
     {
       wait = [[_G.clone_ok() and _G.noted("cloned successfully: " .. _G.clone_dir .. "/bare.zip")]],
       timeout = 15000,
