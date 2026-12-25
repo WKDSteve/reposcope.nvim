@@ -47,8 +47,9 @@ local function _get_scope() return require("reposcope.providers.urls").scope(con
 ---@internal
 ---@param owner string
 ---@param repo_name string
+---@param scope? string Provider scope of the repository (default: the active provider)
 ---@return string
-local function _get_key(owner, repo_name) return _get_scope() .. "/" .. owner .. "/" .. repo_name end
+local function _get_key(owner, repo_name, scope) return (scope or _get_scope()) .. "/" .. owner .. "/" .. repo_name end
 
 ---@private
 ---@internal
@@ -76,11 +77,12 @@ end
 ---owner/repo_name.
 ---@param owner string
 ---@param repo_name string
+---@param scope? string
 ---@return string
-local function _get_file_path(owner, repo_name)
+local function _get_file_path(owner, repo_name, scope)
   return get_readme_filecache_dir()
     .. "/"
-    .. _safe_segment(_get_scope())
+    .. _safe_segment(scope or _get_scope())
     .. "__"
     .. _safe_segment(owner)
     .. "__"
@@ -205,14 +207,14 @@ end
 ---@param owner string
 ---@param repo_name string
 ---@return string|nil
-function M.get(owner, repo_name)
-  local ok, source = M.has(owner, repo_name)
+function M.get(owner, repo_name, scope)
+  local ok, source = M.has(owner, repo_name, scope)
   if not ok then return nil end
 
   if source == "ram" then
-    return M.get_ram(owner, repo_name)
+    return M.get_ram(owner, repo_name, scope)
   elseif source == "file" then
-    return M.get_file(owner, repo_name)
+    return M.get_file(owner, repo_name, scope)
   end
 end
 
@@ -220,10 +222,10 @@ end
 ---@param owner string
 ---@param repo_name string
 ---@return boolean, "ram"|"file"|nil
-function M.has(owner, repo_name)
-  if M.get_ram(owner, repo_name) then return true, "ram" end
+function M.has(owner, repo_name, scope)
+  if M.get_ram(owner, repo_name, scope) then return true, "ram" end
 
-  if is_readable_file(_get_file_path(owner, repo_name)) then return true, "file" end
+  if is_readable_file(_get_file_path(owner, repo_name, scope)) then return true, "file" end
 
   return false, nil
 end
@@ -232,21 +234,21 @@ end
 ---@param owner string
 ---@param repo_name string
 ---@return string|nil
-function M.get_ram(owner, repo_name) return M.readme_cache[_get_key(owner, repo_name)] end
+function M.get_ram(owner, repo_name, scope) return M.readme_cache[_get_key(owner, repo_name, scope)] end
 
 ---Returns a README from RAM cache
 ---@param owner string
 ---@param repo_name string
 ---@param readme_text string
-function M.set_ram(owner, repo_name, readme_text) M.readme_cache[_get_key(owner, repo_name)] = readme_text end
+function M.set_ram(owner, repo_name, readme_text, scope) M.readme_cache[_get_key(owner, repo_name, scope)] = readme_text end
 
 ---Writes README content to the file cache
 ---@param owner string
 ---@param repo_name string
 ---@param readme_text string
 ---@return boolean
-function M.set_file(owner, repo_name, readme_text)
-  local path = _get_file_path(owner, repo_name)
+function M.set_file(owner, repo_name, readme_text, scope)
+  local path = _get_file_path(owner, repo_name, scope)
 
   -- Always overwrites: every caller only reaches this after a real fetch
   -- succeeded, so an existing file here is a previous (possibly now stale,
@@ -258,7 +260,7 @@ function M.set_file(owner, repo_name, readme_text)
   if text ~= "" and text:sub(-1) ~= "\n" then text = text .. "\n" end
   local ok, err = write_atomic(path, text, { mkdirp = true, tag = "readme" })
 
-  _file_outdated[_get_key(owner, repo_name)] = not ok or nil
+  _file_outdated[_get_key(owner, repo_name, scope)] = not ok or nil
   if not ok then
     notify("[reposcope] Error writing README cache: " .. tostring(err), vim.log.levels.ERROR)
     return false
@@ -278,14 +280,14 @@ end
 ---@param owner string
 ---@param repo_name string
 ---@return string path
-function M.file_path(owner, repo_name) return _get_file_path(owner, repo_name) end
+function M.file_path(owner, repo_name, scope) return _get_file_path(owner, repo_name, scope) end
 
 ---Loads README content from the file cache
 ---@param owner string
 ---@param repo_name string
 ---@return string|nil
-function M.get_file(owner, repo_name)
-  local path = _get_file_path(owner, repo_name)
+function M.get_file(owner, repo_name, scope)
+  local path = _get_file_path(owner, repo_name, scope)
   if not is_readable_file(path) then return nil end
 
   local content, err = fs_read(path)
@@ -295,7 +297,7 @@ function M.get_file(owner, repo_name)
     return nil
   end
 
-  M.readme_cache[_get_key(owner, repo_name)] = content
+  M.readme_cache[_get_key(owner, repo_name, scope)] = content
 
   return content
 end
@@ -306,7 +308,7 @@ end
 ---@param owner string
 ---@param repo_name string
 ---@return string|nil
-function M.get_cached_updated_at(owner, repo_name) return _load_meta()[_get_key(owner, repo_name)] end
+function M.get_cached_updated_at(owner, repo_name, scope) return _load_meta()[_get_key(owner, repo_name, scope)] end
 
 ---Records the repository `updated_at` value a README was cached under.
 --- No-op for a nil/empty `updated_at` (nothing to compare against later).
@@ -314,10 +316,10 @@ function M.get_cached_updated_at(owner, repo_name) return _load_meta()[_get_key(
 ---@param repo_name string
 ---@param updated_at string|nil
 ---@return nil
-function M.set_updated_at(owner, repo_name, updated_at)
+function M.set_updated_at(owner, repo_name, updated_at, scope)
   if type(updated_at) ~= "string" or updated_at == "" then return end
   local meta = _load_meta()
-  local key = _get_key(owner, repo_name)
+  local key = _get_key(owner, repo_name, scope)
   meta[key] = updated_at
   if not _file_outdated[key] then _save_meta(key) end
 end
@@ -332,13 +334,13 @@ end
 ---@param repo_name string
 ---@param updated_at string|nil
 ---@return boolean, "ram"|"file"|nil
-function M.has_fresh(owner, repo_name, updated_at)
-  local ok, source = M.has(owner, repo_name)
+function M.has_fresh(owner, repo_name, updated_at, scope)
+  local ok, source = M.has(owner, repo_name, scope)
   if not ok then return false, nil end
 
   if type(updated_at) ~= "string" or updated_at == "" then return true, source end
 
-  local cached_updated_at = M.get_cached_updated_at(owner, repo_name)
+  local cached_updated_at = M.get_cached_updated_at(owner, repo_name, scope)
   if cached_updated_at ~= nil and cached_updated_at ~= updated_at then return false, nil end
 
   return true, source

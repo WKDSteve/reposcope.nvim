@@ -44,10 +44,11 @@ function M.open_editor()
   local repo_name = repo.name
 
   -- Try loading from cache
-  local content = cache_get_ram(owner, repo_name)
+  local scope = require("reposcope.providers.source").cache_scope(repo)
+  local content = cache_get_ram(owner, repo_name, scope)
   if not content then
     notify("[reposcope] README not cached for: " .. repo_name, 3)
-    content = cache_get_file(owner, repo_name)
+    content = cache_get_file(owner, repo_name, scope)
     if not content then
       notify("[reposcope] README not filecached for: " .. repo_name, 3)
       content = "README not cached yet."

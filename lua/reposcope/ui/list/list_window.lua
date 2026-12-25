@@ -245,11 +245,16 @@ function M.mark_favorites()
 
   local is_favorite = require("reposcope.state.favorites_state").is_favorite
   -- The row format has one reader (repository_cache requires this module, so it is required here, not at load).
-  local resolve_row = require("reposcope.cache.repository_cache").resolve_row
+  local repository_cache = require("reposcope.cache.repository_cache")
+  local resolve_row = repository_cache.resolve_row
+  local source = require("reposcope.providers.source")
+  local items = repository_cache.get and repository_cache.get().items or {}
   local lines = nvim_buf_get_lines(buf, 0, -1, false)
   for i = 1, #lines do
     local owner, name = resolve_row(lines[i], i)
-    if owner and is_favorite(owner, name) then
+    local repo = items[i]
+    local own = repo and repo.name == name and repo.owner and repo.owner.login == owner
+    if owner and is_favorite(owner, name, own and source.of(repo) or nil) then
       nvim_buf_set_extmark(buf, FAVORITE_NS, i - 1, 0, {
         virt_text = { { mark, "ReposcopeFavorite" } },
         virt_text_pos = "inline",

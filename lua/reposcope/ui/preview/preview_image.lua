@@ -165,7 +165,7 @@ function M.show()
     return
   end
 
-  local readme = readme_cache_get(owner, name)
+  local readme = readme_cache_get(owner, name, require("reposcope.providers.source").cache_scope(repo))
   if not readme then
     notify("[reposcope] README for " .. owner .. "/" .. name .. " is not loaded yet", 3)
     return

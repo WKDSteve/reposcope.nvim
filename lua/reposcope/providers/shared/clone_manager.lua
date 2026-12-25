@@ -62,7 +62,7 @@ function S.new(name)
 
     local repo_name = infos.name
     local repo_url = infos.url
-    local clone_type = config.options.clone.type
+    local clone_type = infos.other_host and "git" or config.options.clone.type
 
     -- Normalize the path. The target directory itself is not created here: git/gh
     -- create it (and refuse a non-empty one), curl/wget write <target>.zip beside it.

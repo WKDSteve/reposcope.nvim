@@ -22,6 +22,7 @@ local M = {}
 
 local favorites_state = require("reposcope.state.favorites_state")
 local repository_cache = require("reposcope.cache.repository_cache")
+local source = require("reposcope.providers.source")
 local readme_cache = require("reposcope.cache.readme_cache")
 local list_controller = require("reposcope.controllers.list_controller")
 local forget_filter_and_sort = require("reposcope.ui.prompt.prompt_input").forget_filter_and_sort
@@ -39,6 +40,7 @@ local function to_repository(fav)
     owner = { login = fav.owner },
     default_branch = fav.default_branch,
     stargazers_count = fav.stargazers_count,
+    reposcope_source = source.of_favorite(fav),
   }
 end
 
@@ -54,7 +56,7 @@ function M.show_favorites_if_any()
   local items = {}
   for i, fav in ipairs(favorites) do
     items[i] = to_repository(fav)
-    if fav.readme then readme_cache.set_ram(fav.owner, fav.name, fav.readme) end
+    if fav.readme then readme_cache.set_ram(fav.owner, fav.name, fav.readme, source.cache_scope(items[i])) end
   end
 
   repository_cache.set({ total_count = #items, items = items }, true)

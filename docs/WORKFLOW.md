@@ -143,9 +143,10 @@ Consequences worth knowing before assuming continuity across a switch:
   (`data.provider`); restoring it switches `config.options.provider` back
   to whatever was active at save time — so `session restore` can silently
   flip your active provider if you've since changed it.
-- The README cache is keyed by provider (and its host) plus
-  `owner/repo_name`; favorites are keyed by `owner/repo_name` only, so a
-  GitHub and a Codeberg repo that share that name count as one favorite.
+- The README cache and the favorites are both keyed by provider (and its host)
+  plus `owner/repo_name`, so a GitHub and a Codeberg repo that share that name
+  are two favorites. A favorite of another provider than the active one is
+  previewed and cloned through its own provider.
 - `:Reposcope providers` is the cheap way to confirm which provider is
   actually active before trusting that a search or clone went where you
   expected — useful right after a `session restore` for exactly the reason

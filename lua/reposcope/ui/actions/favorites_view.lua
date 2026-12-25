@@ -25,8 +25,9 @@ local function build_lines()
   end
 
   local lines = { "" }
+  local source = require("reposcope.providers.source")
   for _, f in ipairs(favorites) do
-    lines[#lines + 1] = ("  %s/%s"):format(f.owner, f.name)
+    lines[#lines + 1] = ("  %s/%s  (%s)"):format(f.owner, f.name, source.scope(source.of_favorite(f)))
     lines[#lines + 1] = ("    %s"):format(f.description ~= "" and f.description or "No description")
     if f.stargazers_count then
       lines[#lines + 1] = ("    \u{2605} %d   %s"):format(f.stargazers_count, f.html_url or "")

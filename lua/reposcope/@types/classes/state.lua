@@ -88,7 +88,7 @@
 
 ---@class FavoritesStateModule
 ---@field load fun(): FavoriteRepo[] Loads favorites from disk (cached after first call)
----@field is_favorite fun(owner: string, name: string): boolean Checks whether a repository is favorited
+---@field is_favorite fun(owner: string, name: string, src?: RepoSource): boolean Checks whether a repository is favorited (default source: the active provider)
 ---@field toggle fun(repo: Repository): boolean Toggles a repository's favorite status; returns the new state
 ---@field list fun(): FavoriteRepo[] Returns a deep copy of the persisted favorites list
 ---@field clear_all fun(): nil Removes all favorites

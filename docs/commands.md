@@ -243,6 +243,17 @@ self-contained: viewing it later needs no live re-fetch. Persisted as a
 single JSON file under `stdpath("data")`; survives restarts and an emptied
 cache.
 
+A favorite is a repository of one provider (and, for an own instance, of one
+`base_url`): the same `owner/name` elsewhere is another favorite. Preview and
+clone ask the favorite's provider, whichever is active; the list names it
+behind each entry. A favorite of an instance that is not configured (any more)
+shows its saved README without a request and is cloned with plain `git` from
+its URL. Entries saved by an earlier version are assigned from their URL (a
+configured instance, github.com, gitlab.com, codeberg.org); one without a URL
+counts as GitHub, and one on an unknown host is not asked anywhere until its
+`base_url` is configured. A save records the provider only where the URL proves
+it, and keeps every entry and field.
+
 > If you have any favorites saved, `:Reposcope start` shows them
 > immediately (list populated, first entry's preview pre-warmed from its
 > README snapshot) instead of starting from an empty prompt.

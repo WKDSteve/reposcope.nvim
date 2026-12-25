@@ -35,6 +35,7 @@ local clear_preview = require("reposcope.ui.preview.preview_manager").clear_prev
 local ui_state = require("reposcope.state.ui.ui_state")
 local get_option = require("reposcope.config").get_option
 local urls_scope = require("reposcope.providers.urls").scope
+local cache_scope = require("reposcope.providers.source").cache_scope
 
 -- Shown in the preview when a repository has no README we can reach. Plenty of
 -- repositories simply do not carry one, so this is an ordinary outcome of
@@ -47,9 +48,13 @@ local UNAVAILABLE_MSG = "README from this repository couldn't be fetched."
 ---@param owner string
 ---@param repo_name string
 ---@return boolean
-local function _is_selected(owner, repo_name)
+local function _is_selected(owner, repo_name, key)
   local selected = get_selected_repo()
-  return selected ~= nil and selected.name == repo_name and selected.owner ~= nil and selected.owner.login == owner
+  return selected ~= nil
+    and selected.name == repo_name
+    and selected.owner ~= nil
+    and selected.owner.login == owner
+    and cache_scope(selected) == key
 end
 
 ---@private
@@ -67,8 +72,8 @@ local function _scope() return urls_scope(get_option("provider")) end
 ---@param owner string
 ---@param repo_name string
 ---@return nil
-local function _show_unavailable(owner, repo_name)
-  if not _is_selected(owner, repo_name) then return end
+local function _show_unavailable(owner, repo_name, key)
+  if not _is_selected(owner, repo_name, key) then return end
 
   local buf = ui_state.buffers.preview
   if not buf then return end
@@ -86,23 +91,23 @@ end
 ---@param updated_at string|nil
 ---@param scope string `_scope()` when the README was asked for
 ---@return nil
-local function _fetch_from_api(owner, repo_name, branch, uuid, updated_at, scope)
+local function _fetch_from_api(owner, repo_name, branch, uuid, updated_at, scope, key)
   readme_fetch_api(owner, repo_name, branch, function(success, content, err)
     if not success or not content then
       notify("[reposcope] API README fetch failed for " .. owner .. "/" .. repo_name .. ": " .. (err or "not found"), 2)
       request_state.end_request(uuid)
-      vim.schedule(function() _show_unavailable(owner, repo_name) end)
+      vim.schedule(function() _show_unavailable(owner, repo_name, key) end)
       return
     end
 
     vim.schedule(function()
       request_state.end_request(uuid)
       if _scope() ~= scope then return end
-      set_ram(owner, repo_name, content)
-      set_file(owner, repo_name, content)
-      set_updated_at(owner, repo_name, updated_at)
+      set_ram(owner, repo_name, content, key)
+      set_file(owner, repo_name, content, key)
+      set_updated_at(owner, repo_name, updated_at, key)
       -- Cached either way, but the preview belongs to the entry selected by now.
-      if _is_selected(owner, repo_name) then update_preview(owner, repo_name) end
+      if _is_selected(owner, repo_name, key) then update_preview(owner, repo_name, key) end
     end)
   end)
 end
@@ -115,7 +120,7 @@ end
 ---@return nil
 local function _record_metrics(repo, owner, repo_name)
   local uuid = generate_uuid()
-  local ok, source = has(owner, repo_name)
+  local ok, source = has(owner, repo_name, cache_scope(repo))
 
   if not ok or not metrics.record_metrics() then return end
 
@@ -179,9 +184,10 @@ function M.prefetch(repo, on_done)
   local owner = repo.owner.login
   local repo_name = repo.name
   local branch = repo.default_branch or "main"
+  local key = cache_scope(repo)
   local scope = _scope()
 
-  if has_fresh(owner, repo_name, repo.updated_at) then return finish(true) end
+  if has_fresh(owner, repo_name, repo.updated_at, key) then return finish(true) end
 
   local urls = require("reposcope.providers.github.readme.readme_urls").get_urls(owner, repo_name, branch)
   if not is_valid_url(urls.raw) then return finish(false) end
@@ -193,14 +199,14 @@ function M.prefetch(repo, on_done)
         if on_done then on_done(false) end
         return
       end
-      set_ram(owner, repo_name, content)
+      set_ram(owner, repo_name, content, key)
       -- "cached" means "on disk" for `on_done`: a failed write is reported as such.
-      local written = set_file(owner, repo_name, content) ~= false
+      local written = set_file(owner, repo_name, content, key) ~= false
       -- A record without `updated_at` (a caller with no repository record, see
       -- `prefer_api`) still gets a stamp: with none, a later search result
       -- carrying a real `updated_at` would find nothing to compare against and
       -- trust this entry forever.
-      set_updated_at(owner, repo_name, repo.updated_at or (repo.prefer_api and "unknown" or nil))
+      set_updated_at(owner, repo_name, repo.updated_at or (repo.prefer_api and "unknown" or nil), key)
       if on_done then on_done(written) end
     end)
   end
@@ -232,6 +238,7 @@ function M.fetch_for_selected(uuid)
   local owner = repo.owner.login
   local repo_name = repo.name
   local branch = repo.default_branch or "main"
+  local key = cache_scope(repo)
 
   local urls = require("reposcope.providers.github.readme.readme_urls").get_urls(owner, repo_name, branch)
 
@@ -241,15 +248,15 @@ function M.fetch_for_selected(uuid)
     return
   end
 
-  if has_fresh(owner, repo_name, repo.updated_at) then
+  if has_fresh(owner, repo_name, repo.updated_at, key) then
     _record_metrics(repo, owner, repo_name)
     request_state.end_request(uuid)
-    vim.schedule(function() update_preview(owner, repo_name) end)
+    vim.schedule(function() update_preview(owner, repo_name, key) end)
     return
   end
 
   if needs_api(repo) then
-    _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at, scope)
+    _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at, scope, key)
     return
   end
 
@@ -258,18 +265,18 @@ function M.fetch_for_selected(uuid)
       vim.schedule(function()
         request_state.end_request(uuid)
         if _scope() ~= scope then return end
-        set_ram(owner, repo_name, content)
-        set_file(owner, repo_name, content)
-        set_updated_at(owner, repo_name, repo.updated_at)
+        set_ram(owner, repo_name, content, key)
+        set_file(owner, repo_name, content, key)
+        set_updated_at(owner, repo_name, repo.updated_at, key)
         -- Cached either way, but the preview belongs to the entry selected by now.
-        if _is_selected(owner, repo_name) then update_preview(owner, repo_name) end
+        if _is_selected(owner, repo_name, key) then update_preview(owner, repo_name, key) end
       end)
     else
       -- A missing README.md on `branch` is the common case here, not a fault:
       -- report it to dev mode only and let the API fallback have its turn. It
       -- is the fallback that decides whether the user sees anything.
       notify("[reposcope] Raw README fetch failed for " .. owner .. "/" .. repo_name .. ": " .. (err or "not found"), 2)
-      _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at, scope)
+      _fetch_from_api(owner, repo_name, branch, uuid, repo.updated_at, scope, key)
     end
   end)
 end

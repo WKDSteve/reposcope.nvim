@@ -35,7 +35,7 @@ function M.fetch_raw(owner, repo, branch, cb)
       return
     end
     cb(true, response)
-  end, nil, "readme_fetch_raw")
+  end, nil, "readme_fetch_raw", "github")
 end
 
 ---Fetches the README from the GitHub API (base64-encoded)
@@ -65,7 +65,7 @@ function M.fetch_api(owner, repo, branch, cb)
 
     local content = decode_base64(decoded.content)
     cb(true, content)
-  end, nil, "readme_fetch_api")
+  end, nil, "readme_fetch_api", "github")
 end
 
 return M

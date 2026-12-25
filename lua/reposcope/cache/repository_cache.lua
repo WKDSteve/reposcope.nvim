@@ -98,6 +98,12 @@ end
 ---@return nil
 function M.set(json, is_original)
   if is_original == true then
+    -- Who answered: a repository that does not say (the favorites of the start view do) belongs to the active
+    -- provider, and keeps belonging to it after a later switch.
+    local active = require("reposcope.providers.source").active()
+    for _, repo in ipairs(json.items or {}) do
+      repo.reposcope_source = repo.reposcope_source or active
+    end
     M.relevance_result = vim.deepcopy(json)
     -- A new original result set: whoever made it says where it came from (the start view does).
     M.origin = nil
@@ -193,51 +199,55 @@ function M.resolve_row(line, index)
 end
 
 ---Retrieves the currently selected repository based on the list entry.
+---@param quiet? boolean Say nothing when there is no selection
 ---@return Repository|nil
-function M.get_selected()
+function M.get_selected(quiet)
   if ui_state.is_closed() then return nil end
+  local say = quiet and function() end or notify
   local data = M.get()
   local items = data and data.items
   if type(items) ~= "table" or #items == 0 then return nil end
 
   local selected = list_window.highlighted_line
   if not selected then
-    notify("[reposcope] No list item is currently selected.", 3)
+    say("[reposcope] No list item is currently selected.", 3)
     return nil
   end
 
   local list_buf = ui_state.buffers.list
   if type(list_buf) ~= "number" or not nvim_buf_is_valid(list_buf) then
-    notify("[reposcope] List buffer invalid or missing", 3)
+    say("[reposcope] List buffer invalid or missing", 3)
     return nil
   end
 
   -- Avoid accessing a row that does not yet exist
   if selected > nvim_buf_line_count(list_buf) then
     local line_count = nvim_buf_line_count(list_buf)
-    notify("[reposcope] Selected line " .. selected .. " exceeds buffer line count " .. line_count, 3)
+    say("[reposcope] Selected line " .. selected .. " exceeds buffer line count " .. line_count, 3)
     return nil
   end
 
   -- Read the repository entry in the list (format: "username/reponame: description")
   local line = nvim_buf_get_lines(list_buf, selected - 1, selected, false)[1]
   if type(line) ~= "string" or line == "" then
-    notify("[reposcope] No content at selected line " .. selected, 3)
+    say("[reposcope] No content at selected line " .. selected, 3)
     return nil
   end
 
   local owner, repo_name = M.resolve_row(line, selected)
   if not owner or not repo_name then
-    notify("[reposcope] Invalid list line format: " .. line, 4)
+    say("[reposcope] Invalid list line format: " .. line, 4)
     return nil
   end
 
+  local function named(repo) return repo and repo.name == repo_name and repo.owner and repo.owner.login == owner end
+  -- The row's own entry first: favorites of two providers can share `owner/name`.
+  if named(items[selected]) then return items[selected] end
   for i = 1, #items do
-    local repo = items[i]
-    if repo.name == repo_name and repo.owner and repo.owner.login == owner then return repo end
+    if named(items[i]) then return items[i] end
   end
 
-  notify("[reposcope] Repository not found: " .. owner .. "/" .. repo_name, 3)
+  say("[reposcope] Repository not found: " .. owner .. "/" .. repo_name, 3)
   return nil
 end
 

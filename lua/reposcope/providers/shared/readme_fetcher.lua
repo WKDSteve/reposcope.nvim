@@ -37,7 +37,7 @@ function S.new(name)
         return
       end
       cb(true, response)
-    end, nil, "readme_fetch_raw")
+    end, nil, "readme_fetch_raw", name)
   end
 
   ---Fetches the README from the provider's API (base64-encoded)
@@ -67,7 +67,7 @@ function S.new(name)
 
       local content = decode_base64(decoded.content)
       cb(true, content)
-    end, nil, "readme_fetch_api")
+    end, nil, "readme_fetch_api", name)
   end
 
   return M
