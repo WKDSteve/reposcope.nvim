@@ -20,6 +20,23 @@ local function close()
   if _surf then _surf:close() end
 end
 
+---Whether a prompt keymap has `key` in normal mode: in the prompt fields it wins over the key that closes the UI.
+---@param rows table[] `list_active_prompt_keymaps()`
+---@param key string
+---@return boolean
+local function taken_in_prompt(rows, key)
+  local wanted = vim.keycode(key)
+  for _, row in ipairs(rows) do
+    local modes = type(row.mode) == "table" and row.mode or { row.mode }
+    if vim.tbl_contains(modes, "n") then
+      for _, lhs in ipairs(row.lhs) do
+        if vim.keycode(lhs) == wanted then return true end
+      end
+    end
+  end
+  return false
+end
+
 ---Builds the display lines: global open/close, active prompt keymaps
 --- (grouped by action, multiple lhs joined with ", "), and the close-UI keys.
 ---@return string[]
@@ -52,7 +69,10 @@ local function build_lines()
   lines[#lines + 1] = ""
 
   lines[#lines + 1] = " Close UI"
-  lines[#lines + 1] = "  <Esc>, <C-w>       Close Reposcope"
+  for _, key in ipairs({ "<Esc>", "<C-w>" }) do
+    local where = taken_in_prompt(rows, key) and " from the list, the preview and the background" or ""
+    lines[#lines + 1] = ("  %-16s  Close Reposcope%s"):format(key, where)
+  end
   lines[#lines + 1] = ""
 
   lines[#lines + 1] = " q / <Esc>  close this help"

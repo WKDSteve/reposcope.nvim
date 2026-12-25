@@ -82,6 +82,12 @@ prompt buffers.
 | `<C-w>`  | n            | Close Reposcope UI            |
 | `<C-w>`  | i, t, v      | No-op (`<Nop>`, disabled)     |
 
+The prompt keymaps (1.2) are set after these and win in the prompt buffers. By
+default `prompt_keymaps.focus_next` has `<C-w>`: in a prompt field it goes to
+the next field (n, i) and closes the UI only from the list, the preview and the
+background. With other keys for `focus_next`, `<C-w>` closes the UI from the
+prompt fields, too (n).
+
 ### 1.4 Component-local
 
 Not part of `set_ui_keymaps()` — each is set/unset by its own component

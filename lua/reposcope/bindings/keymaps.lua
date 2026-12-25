@@ -283,7 +283,7 @@ end
 --- `set_prompt_keymaps()` actually registers. An action disabled via
 --- `config.prompt_keymaps` (`false`/`""`) is omitted, matching
 --- `build_prompt_mappings()`.
----@return { action: PromptKeymapAction, lhs: string[], desc: string }[]
+---@return { action: PromptKeymapAction, lhs: string[], mode: string|string[], desc: string }[]
 function M.list_active_prompt_keymaps()
   local configured = cfg_get_option("prompt_keymaps") or {}
   local rows = {}
@@ -293,7 +293,7 @@ function M.list_active_prompt_keymaps()
     local lhs_cfg = configured[action]
     if handler and lhs_cfg and lhs_cfg ~= "" then
       local keys = type(lhs_cfg) == "table" and lhs_cfg or { lhs_cfg }
-      rows[#rows + 1] = { action = action, lhs = keys, desc = handler.desc }
+      rows[#rows + 1] = { action = action, lhs = keys, mode = handler.mode, desc = handler.desc }
     end
   end
 
@@ -331,8 +331,9 @@ function M.set_prompt_keymaps()
 end
 
 ---Apply all keymaps for closing the UI to the relevant buffers.
----These include `<Esc>` and `<C-w>` in normal mode for closing the UI.
----`<Esc>` and `<C-w>` in insert and terminal mode switches to normal mode.
+---`<Esc>` and `<C-w>` in normal mode close the UI. In insert, terminal and visual mode `<Esc>` switches to normal
+---mode and `<C-w>` does nothing. The prompt keymaps are set afterwards and win in the prompt fields: with the
+---default `prompt_keymaps.focus_next`, `<C-w>` goes to the next field there.
 ---Registered keymaps are tagged as 'reposcope_ui' for later cleanup.
 ---@return nil
 function M.set_close_ui_keymaps()
