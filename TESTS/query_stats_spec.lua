@@ -164,6 +164,18 @@ return function(H)
         vim.fn.writefile({ '{"held":1}' }, path)
         reload().record("held")
         H.eq(vim.json.decode(H.read(path)).held, 2, "a healthy file is still saved")
+        -- a refusal for another reason names that reason, not the older lib.nvim
+        local may_replace = require("reposcope.utils.may_replace")
+        local real_stat = vim.uv.fs_stat
+        vim.uv.fs_stat = function(p, ...)
+          local stat, err, code = real_stat(p, ...)
+          if stat and p == path then stat.size = stat.size + 1 end
+          return stat, err, code
+        end
+        local ran, safe, _, why = pcall(may_replace, path, function() return true end)
+        vim.uv.fs_stat = real_stat
+        H.ok(ran and safe == false, "a short read is refused")
+        H.contains(why or "", "short read", "and says so")
       end)
     end
 
