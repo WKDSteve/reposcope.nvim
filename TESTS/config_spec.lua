@@ -145,6 +145,19 @@ return function(H)
       H.contains(said[1], "keymap_opts takes only silent, noremap and nowait", "with what it does take")
       H.eq(config.options.keymap_opts.silent, false, "the allowed neighbour still applies")
 
+      -- a wrong type is reported and the default applies: vim.keymap.set would raise on it
+      for _, wrong in ipairs({ true, "silent" }) do
+        said = {}
+        config.setup({ keymap_opts = wrong })
+        H.contains(said[1], "keymap_opts (expected table, got " .. type(wrong) .. ")", "a non-table is reported")
+        H.eq(mapped().silent, 1, "and the mapping gets the defaults")
+      end
+      said = {}
+      config.setup({ keymap_opts = { nowait = "yes", silent = false } })
+      H.contains(said[1], "keymap_opts.nowait (expected boolean, got string)", "a non-boolean entry is reported")
+      H.eq(mapped().nowait, 0, "its default applies")
+      H.eq(mapped().silent, 0, "and its neighbour is kept")
+
       said = {}
       config.setup({ no_such_option = true })
       H.excludes(said[1], "keymap_opts takes", "the hint is only for keymap_opts")

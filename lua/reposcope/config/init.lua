@@ -126,6 +126,7 @@ local OPTION_TYPES = {
   results_limit = "number",
   notify_messages = "boolean",
   prompt_prefix_symbol = "string",
+  keymap_opts = "table",
 }
 
 ---@private
@@ -141,6 +142,13 @@ local function validate_option_types(clean)
     if value ~= nil and type(value) ~= expected then
       wrong[#wrong + 1] = ("%s (expected %s, got %s)"):format(key, expected, type(value))
       clean[key] = nil
+    end
+  end
+  -- `vim.keymap.set` raises on a value that is no boolean, and that would abort the plugin's setup().
+  for name, value in pairs(clean.keymap_opts or {}) do
+    if type(value) ~= "boolean" then
+      wrong[#wrong + 1] = ("keymap_opts.%s (expected boolean, got %s)"):format(name, type(value))
+      clean.keymap_opts[name] = nil
     end
   end
   -- The one layout the UI builds. Anything else -- the alias once named "horizontal", "vertical" and "float",
