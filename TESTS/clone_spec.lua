@@ -174,6 +174,7 @@ return function(H)
       H.eq(info.name, "telescope.nvim", "a complete selection yields the name")
       H.eq(info.url, "https://github.com/t/telescope.nvim.git", "and the URL")
       H.eq(info.branch, nil, "and no branch when the provider reported none")
+      H.eq(info.label, "telescope.nvim", "named without an owner when there is none")
     end)
     with_info(
       { name = "curl", html_url = "https://github.com/curl/curl", default_branch = "master" },
@@ -291,6 +292,15 @@ return function(H)
         H.eq(env.executed[1].uuid, "y", "and the request UUID")
         H.has(env.executed[1].cmd, dir .. "/telescope.nvim" .. m.suffix, "the target is <dir>/<repo name>")
         H.falsy(request_state.is_registered("y"), "the request is closed once the clone has been handed off")
+      end)
+
+      -- What the caller names is cloned, not what is selected by now --------
+      with_manager(function(manager, env, request_state)
+        request_state.register_request("i")
+        manager.clone(dir, "i", { name = "asked", url = "https://x/a/asked", branch = "main" })
+        H.eq(env.executed[1].repo_name, "asked", m.name .. ": the repository of the question is cloned")
+        H.eq(env.executed[1].repo_url, "https://x/a/asked", "from its URL")
+        H.has(env.executed[1].cmd, dir .. "/asked" .. m.suffix, "into its directory")
       end)
 
       -- A trailing separator must not produce a doubled one ----------------

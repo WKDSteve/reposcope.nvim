@@ -16,6 +16,7 @@ local ui_input = vim.ui.input
 local debounce_with_counter = require("reposcope.utils.protection").debounce_with_counter
 local generate_uuid = require("reposcope.utils.core").generate_uuid
 local ui_state = require("reposcope.state.ui.ui_state")
+local get_clone_informations = require("reposcope.controllers.clone_info").get_clone_informations
 -- Request Tracking
 local register_request = require("reposcope.state.requests_state").register_request
 local end_request = require("reposcope.state.requests_state").end_request
@@ -147,13 +148,23 @@ end
 
 ---Prompts the user for a directory and dispatches a clone request
 ---to the active provider with the given target path.
+---@description
+--- The prompt stays open while the selection moves or a new search fills the
+--- list. So the repository and its provider are read before the question, which
+--- names the repository, and that one is cloned whatever is selected by then.
 ---@return nil
 function M.start_clone()
+  local provider = _resolve_provider()
+  if not provider then return end
+  local infos = get_clone_informations()
+  if not infos then return end
+  local label = infos.label or infos.name
+
   local clone = get_config_option("clone")
   local clone_dir = (type(clone) == "table" and clone.std_dir) or "./"
 
   ui_input({
-    prompt = "Set clone path: ",
+    prompt = ("Clone %s into: "):format(label),
     default = clone_dir,
     -- `dir`, not `file`: a clone target can only ever be a directory, and
     -- `file` completion offers regular files alongside them — candidates that
@@ -163,12 +174,9 @@ function M.start_clone()
     if input then
       local uuid = generate_uuid()
       register_request(uuid)
-      vim.schedule(function()
-        local provider = _resolve_provider()
-        if provider then provider.cloner.clone(input, uuid) end
-      end)
+      vim.schedule(function() provider.cloner.clone(input, uuid, infos) end)
     else
-      notify("[reposcope] Cloning canceled.", 2)
+      notify(("[reposcope] Cloning %s canceled."):format(label), 2)
     end
   end)
 end

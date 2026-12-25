@@ -49,7 +49,7 @@ setting it to `false`/`""` in `setup({ prompt_keymaps = {...} })`.
 | `focus_prev`           | `<C-h>`, `<S-Tab>`             | n, i   | Focus previous prompt field                             |
 | `open_viewer`          | `<C-v>`                        | n, i   | Open README viewer                                      |
 | `open_editor`          | `<C-b>`                        | n, i   | Open README editor                                      |
-| `clone`                | `<C-c>`                        | n, i   | Clone selected repository (prompt for target dir, with directory completion) |
+| `clone`                | `<C-c>`                        | n, i   | Clone selected repository (prompt for target dir, with directory completion; it names the repository, and that one is cloned even when the selection moves meanwhile) |
 | `backspace`            | `<BS>`                         | n, i   | Backspace (disabled at column 0, line 2 of prompt)       |
 | `preview_scroll_up`    | `<C-u>`                        | n, i   | Scroll the README preview up, without leaving the prompt |
 | `preview_scroll_down`  | `<C-d>`                        | n, i   | Scroll the README preview down, without leaving the prompt |

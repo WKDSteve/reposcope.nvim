@@ -11,7 +11,7 @@ local M = {}
 
 local notify = require("reposcope.utils.debug").notify
 
----Gets the name, URL and default branch of the selected repository
+---Gets the name, URL and default branch of the selected repository, and how a message names it
 ---@return CloneInfo|nil
 function M.get_clone_informations()
   local repo = require("reposcope.cache.repository_cache").get_selected()
@@ -39,7 +39,11 @@ function M.get_clone_informations()
   -- that did not report one leaves it nil, and the builder falls back to HEAD.
   local branch = type(repo.default_branch) == "string" and repo.default_branch ~= "" and repo.default_branch or nil
 
-  return { name = name, url = url, branch = branch }
+  -- The owner is only shown, never part of a path; the list writes a repository the same way.
+  local owner = type(repo.owner) == "table" and repo.owner.login
+  local named = type(owner) == "string" and owner ~= "" and not owner:find("%c")
+
+  return { name = name, url = url, branch = branch, label = named and (owner .. "/" .. name) or name }
 end
 
 return M
