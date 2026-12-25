@@ -49,6 +49,7 @@ local defaults = {
   keymap_opts = {
     silent = true, -- Silent option for open and close keymap
     noremap = true, -- noremap option for open and close keymap
+    nowait = false, -- true: fire at once, without waiting for a longer mapping
   },
   prompt_keymaps = {
     confirm = "<CR>", -- Confirm prompt input

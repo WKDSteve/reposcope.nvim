@@ -71,7 +71,7 @@ typed as `ConfigOptions` in
 | `layout` | `string` | `"default"` | UI layout style; only `"default"` is implemented, `setup()` reports any other value and keeps the default |
 | `keymaps.open` | `string\|false` | `"<leader>rs"` | Keymap to open the Reposcope UI (`false`/`""` disables it) |
 | `keymaps.close` | `string\|false` | `"<leader>rc"` | Keymap to close the UI cleanly (`false`/`""` disables it) |
-| `keymap_opts` | `table` | `{ silent = true, noremap = true }` | Options passed to the two global keymaps above |
+| `keymap_opts` | `table` | `{ silent = true, noremap = true, nowait = false }` | Options of the two global keymaps above; only these three, others are ignored and reported |
 | `prompt_keymaps` | `table` | see [BINDINGS.md](BINDINGS.md#12-prompt-buffers) | Per-action keymaps for the prompt buffers; set an action to `false`/`""` to disable it |
 | `favorite_mark` | `string` | `"★ "` | Drawn in front of the row of a favorited repository in the list (virtual text, the row itself is unchanged); `""` hides it. Highlight group `ReposcopeFavorite` (default link `Special`) |
 | `prompt_prefix_symbol` | `string` | a Nerd Font glyph | Symbol shown in the `prefix` field; e.g. `"> "` for terminals without an icon font |

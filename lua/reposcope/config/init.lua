@@ -182,10 +182,12 @@ local cfg = require("lib.lua.config").new(defaults, {
     local clean_opts = sanitize_opts(opts, defaults, "", unknown)
     if #unknown > 0 then
       table.sort(unknown)
-      require("reposcope.utils.debug").notify(
-        "[reposcope] Ignoring unknown config option(s), check for typos: " .. table.concat(unknown, ", "),
-        4
-      )
+      local message = "[reposcope] Ignoring unknown config option(s), check for typos: " .. table.concat(unknown, ", ")
+      -- Other `vim.keymap.set` options (`buffer`, `expr`, ...) are no typos: say what is taken instead.
+      if vim.iter(unknown):any(function(key) return vim.startswith(key, "keymap_opts.") end) then
+        message = message .. " (keymap_opts takes only silent, noremap and nowait)"
+      end
+      require("reposcope.utils.debug").notify(message, 4)
     end
     validate_option_types(clean_opts)
     for key in pairs(opts) do

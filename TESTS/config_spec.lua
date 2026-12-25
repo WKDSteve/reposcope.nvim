@@ -116,6 +116,46 @@ return function(H)
     if not ok_layout then error(err_layout, 0) end
   end
 
+  -- keymap_opts takes silent, noremap and nowait: nowait reaches the two global mappings, anything else is
+  -- dropped and setup() names it together with the three it does take.
+  do
+    local debug = require("reposcope.utils.debug")
+    local real_notify, said = debug.notify, {}
+    debug.notify = function(msg) said[#said + 1] = msg end
+    local ok_opts, err_opts = pcall(function()
+      local function mapped()
+        require("reposcope.bindings.keymaps").set_user_keymaps(
+          config.get_option("keymaps"),
+          config.get_option("keymap_opts")
+        )
+        return vim.fn.maparg("<leader>rs", "n", false, true)
+      end
+
+      config.setup({ keymap_opts = { nowait = true } })
+      H.eq(#said, 0, "nowait is not reported")
+      H.eq(mapped().nowait, 1, "nowait = true reaches the mapping")
+      config.setup({})
+      H.eq(mapped().nowait, 0, "and is off by default")
+
+      config.setup({ keymap_opts = { buffer = true, expr = true, callback = function() end, silent = false } })
+      for _, name in ipairs({ "buffer", "expr", "callback" }) do
+        H.eq(config.options.keymap_opts[name], nil, "keymap_opts." .. name .. " is dropped")
+        H.contains(said[1], "keymap_opts." .. name, "and named")
+      end
+      H.contains(said[1], "keymap_opts takes only silent, noremap and nowait", "with what it does take")
+      H.eq(config.options.keymap_opts.silent, false, "the allowed neighbour still applies")
+
+      said = {}
+      config.setup({ no_such_option = true })
+      H.excludes(said[1], "keymap_opts takes", "the hint is only for keymap_opts")
+    end)
+    debug.notify = real_notify
+    pcall(vim.keymap.del, "n", "<leader>rs")
+    pcall(vim.keymap.del, "n", "<leader>rc")
+    config.setup({})
+    if not ok_opts then error(err_opts, 0) end
+  end
+
   -- The options share no table with the defaults ------------------------------
   -- A write into a section the user never overrode must not reach the defaults
   -- the next setup() starts from.

@@ -21,7 +21,7 @@
 ---@field layout LayoutType Default layout for result view
 ---@field clone CloneOptions Options related to downloading/cloning repositories
 ---@field keymaps table<string, string> Custom key mappings for plugin actions
----@field keymap_opts table Options passed to all keymaps (e.g. `noremap`, `silent`)
+---@field keymap_opts table Options of the two global keymaps: `silent`, `noremap`, `nowait`
 ---@field prompt_keymaps table<PromptKeymapAction, string|string[]|false> Custom key mappings for prompt-buffer actions. Set an action to `false` or `""` to disable it.
 ---@field prompt_prefix_symbol string Symbol shown in the `prefix` prompt field (default needs a Nerd Font; set e.g. ">" for plain terminals)
 ---@field metrics boolean Enable or disable anonymous usage metrics
