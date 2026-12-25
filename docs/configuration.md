@@ -75,8 +75,8 @@ typed as `ConfigOptions` in
 | `prompt_keymaps` | `table` | see [BINDINGS.md](BINDINGS.md#12-prompt-buffers) | Per-action keymaps for the prompt buffers; set an action to `false`/`""` to disable it |
 | `favorite_mark` | `string` | `"★ "` | Drawn in front of the row of a favorited repository in the list (virtual text, the row itself is unchanged); `""` hides it. Highlight group `ReposcopeFavorite` (default link `Special`) |
 | `prompt_prefix_symbol` | `string` | a Nerd Font glyph | Symbol shown in the `prefix` field; e.g. `"> "` for terminals without an icon font |
-| `clone.std_dir` | `string` | `$REPOS_DIR` or `"~/temp"` | Base path for cloning a repository selected from search results (`<C-c>`) |
-| `clone.type` | `string` | `""` (→ `git`) | Tool used to perform the clone: `""`/`"git"`, `"gh"`, `"wget"`, or `"curl"` (the latter two pull a `.zip`) |
+| `clone.std_dir` | `string` | `$REPOS_DIR` or `"~/temp"` | Folder proposed when cloning a repository (`<C-c>`); the home folder is proposed when it does not exist |
+| `clone.type` | `string` | `""` (→ `git`) | Tool used to perform the clone: `""`/`"git"`, `"gh"`, `"wget"`, or `"curl"` (the latter two pull a `.zip`). `gh` clones from GitHub only; GitLab and Codeberg repositories are cloned with `git` then |
 | `metrics` | `boolean` | `false` | Enable internal request logging and performance tracking; see [troubleshooting.md](troubleshooting.md) |
 | `log_max` | `number` | `1000` | Cap on the request log's size, in entries |
 | `notify_messages` | `boolean` | `true` | Reposcope's notifications are popups; with this on they are also written to `:messages` without showing there. Set `false` if a message UI such as noice.nvim would display that write again; see [troubleshooting.md](troubleshooting.md#messages) |
@@ -153,7 +153,8 @@ authority other than through `curl`'s own configuration, and archive downloads
 page a server sends instead is reported and not kept as a `.zip`.
 
 READMEs of an own instance are cached apart from those of the public host.
-Favorites and saved sessions are not: they keep the address they were made with.
+A favorite keeps the address it was made with. A saved session keeps only the
+provider's name, so restoring it searches wherever that provider points then.
 
 ---
 
