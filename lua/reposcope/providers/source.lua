@@ -13,7 +13,7 @@ local M = {}
 ---@class RepoSource
 ---@field provider string
 ---@field base_url? string Address of an own instance; nil on the public host
----@field unknown_host? boolean A saved URL on a host no provider is known to live on
+---@field unknown_host? string The host of a saved URL when no provider is known to live there
 
 ---@param provider string
 ---@return RepoSource
@@ -32,6 +32,8 @@ function M.of(repo) return repo and repo.reposcope_source or M.active() end
 ---@param src RepoSource
 ---@return string
 function M.scope(src)
+  -- Not the provider's name: the entry would count as the public host's repository of the same `owner/name`.
+  if src.unknown_host then return "unknown@" .. src.unknown_host end
   if not src.base_url then return src.provider end
   return src.provider .. "@" .. (src.base_url:gsub("^https?://", ""))
 end
@@ -74,13 +76,18 @@ end
 ---@return RepoSource
 function M.of_favorite(fav)
   if type(fav.provider) == "string" and fav.provider ~= "" then
-    local base = type(fav.base_url) == "string" and fav.base_url ~= "" and fav.base_url or nil
-    return { provider = fav.provider, base_url = base }
+    if fav.base_url == nil or fav.base_url == vim.NIL or fav.base_url == "" then return { provider = fav.provider } end
+    -- An address that is none must not turn into the public host.
+    local base = urls.parse_base(fav.base_url)
+    return { provider = fav.provider, base_url = base, unknown_host = not base and "invalid" or nil }
   end
   local found = M.from_url(fav.html_url)
   if found then return found end
-  local foreign = type(fav.html_url) == "string" and fav.html_url:match("^%a+://") ~= nil
-  return { provider = "github", unknown_host = foreign or nil }
+  local url = type(fav.html_url) == "string" and fav.html_url or ""
+  if url == "" then return { provider = "github" } end
+  -- The host without a login: the scope is shown in the list and is part of a file name.
+  local host = (url:match("^[^/]*://([^/?#]*)") or ""):gsub("^.*@", ""):lower()
+  return { provider = "github", unknown_host = host ~= "" and host or "invalid" }
 end
 
 return M

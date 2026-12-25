@@ -170,6 +170,16 @@ return function(H)
       function(info) H.eq(info, nil, "a URL the tool would read as an option is refused") end
     )
     with_info({ name = "y", html_url = "" }, function(info) H.eq(info, nil, "an empty URL is refused") end)
+    for _, url in ipairs({
+      "ext::sh -c x",
+      "file:///c/x",
+      "\\\\host\\share\\y",
+      "//host/share/y",
+      "https:///y",
+      "https://h/y z",
+    }) do
+      with_info({ name = "y", html_url = url }, function(info) H.eq(info, nil, "no web address: " .. url) end)
+    end
     with_info({ name = "telescope.nvim", html_url = "https://github.com/t/telescope.nvim.git" }, function(info)
       H.eq(info.name, "telescope.nvim", "a complete selection yields the name")
       H.eq(info.url, "https://github.com/t/telescope.nvim.git", "and the URL")

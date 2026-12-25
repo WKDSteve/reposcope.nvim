@@ -29,8 +29,9 @@ function M.get_clone_informations()
     return nil
   end
 
-  -- A URL that starts with a dash would be read by the tool as an option.
-  if url == "" or url:sub(1, 1) == "-" then
+  -- Every provider reports http(s). Anything else would be more than an address to git: an option (`-…`), a program
+  -- (`ext::…`), a local folder or a network share.
+  if type(url) ~= "string" or not url:match("^[Hh][Tt][Tt][Pp][Ss]?://[^/%s%c]") or url:find("[%s%c]") then
     notify("[reposcope] Error cloning: Repository URL is invalid", 4)
     return nil
   end

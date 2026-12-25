@@ -65,6 +65,11 @@ return function(H)
     favs.toggle(repo("own", "https://git.example.org/o/own.git", unknown))
     H.eq(by_name(read(), "own").provider, nil, "nor when it is removed and added again")
 
+    H.falsy(favs.is_favorite("o", "own", github), "nor is it GitHub's repository of that name")
+    H.ok(favs.toggle(repo("own", "https://github.com/o/own", github)), "which is added beside it")
+    H.falsy(favs.toggle(repo("own", "https://github.com/o/own", github)), "and removed again")
+    H.ok(favs.is_favorite("o", "own", unknown), "without taking the other along")
+
     H.falsy(favs.toggle(repo("hub", "https://github.com/o/hub", github)), "GitHub's is removed")
     H.ok(fresh().is_favorite("o", "hub", gitlab), "GitLab's stays")
 
@@ -79,6 +84,29 @@ return function(H)
     config.options.providers = nil
     H.ok(fresh().is_favorite("o", "new", own), "and kept when the configuration changes")
     H.falsy(fresh().is_favorite("o", "new", gitlab), "without becoming gitlab.com's")
+
+    -- What a saved URL or address says about its host --------------------------
+    local sources = require("reposcope.providers.source")
+    local function scope_of(fav) return sources.scope(sources.of_favorite(fav)) end
+    for url, scope in pairs({
+      ["https://github.com.evil.example/o/r"] = "unknown@github.com.evil.example",
+      ["https://github.com@evil.example/o/r"] = "unknown@evil.example",
+      ["https://me:secret@git.example.org/o/r"] = "unknown@git.example.org",
+      ["git@gitlab.com:o/r.git"] = "unknown@invalid",
+      ["https://GITHUB.com/o/r/"] = "github",
+    }) do
+      H.eq(scope_of({ html_url = url }), scope, url)
+      H.eq(sources.reachable(sources.of_favorite({ html_url = url })), scope == "github", url .. ": is it asked")
+    end
+    H.eq(
+      scope_of({ provider = "gitlab", base_url = "HTTPS://Git.Example.org/" }),
+      sources.scope(own),
+      "case and a trailing slash of a saved address do not matter"
+    )
+    for _, bad in ipairs({ 5, "git.example.org", "https://a:b@git.example.org" }) do
+      local src = sources.of_favorite({ provider = "gitlab", base_url = bad })
+      H.falsy(sources.reachable(src), "an address that is none does not become gitlab.com: " .. tostring(bad))
+    end
 
     -- Who is asked: the favorite's provider, not the active one ----------------
     local source = require("reposcope.providers.source")
