@@ -95,6 +95,14 @@ local _meta = nil
 ---@type table<string, true|nil>
 local _file_outdated = {}
 
+---@internal
+---@param raw string
+---@return boolean
+local function is_table(raw)
+  local decoded = require("lib.nvim.json").decode((raw:gsub("^\239\187\191", "")))
+  return type(decoded) == "table"
+end
+
 ---@private
 ---@internal
 ---Loads the freshness-metadata file from disk (cached after first call).
@@ -124,25 +132,11 @@ local function _load_meta()
     local raw = fs_read(path)
     if raw and raw ~= "" then
       notify("[reposcope] README freshness metadata is corrupt or invalid JSON: " .. tostring(err), 3)
-      local backup_path = path .. ".corrupt"
-      -- Keep the earliest backup: a later restart that still finds the
-      -- sidecar corrupt must not clobber a first-corruption copy with a
-      -- second, possibly different one (metrics.lua's log_request() guards
-      -- the same way for request_log.json.corrupt).
-      if not is_readable_file(backup_path) then
-        -- `io.open`/`file:write` report failure through a nil/false return,
-        -- not a Lua error, so wrapping them in `pcall` alone never observes
-        -- it -- check the handle and the write result directly instead.
-        local fh, open_err = io.open(backup_path, "wb")
-        if not fh then
-          notify("[reposcope] Failed to back up corrupt README freshness metadata file: " .. tostring(open_err), 3)
-        else
-          local ok_write, write_err = fh:write(raw)
-          fh:close()
-          if not ok_write then
-            notify("[reposcope] Failed to back up corrupt README freshness metadata file: " .. tostring(write_err), 3)
-          end
-        end
+      local _, backup, kerr = require("reposcope.utils.may_replace")(path, is_table)
+      if backup then
+        notify("[reposcope] Corrupt README freshness metadata kept at " .. backup, 3)
+      else
+        notify("[reposcope] Failed to back up corrupt README freshness metadata file: " .. tostring(kerr), 3)
       end
     end
     _meta = {}
@@ -169,6 +163,11 @@ local function _save_meta(key)
       on_disk[key] = data[key]
       data = on_disk
     end
+  end
+  local safe, _, kerr = require("reposcope.utils.may_replace")(path, is_table)
+  if not safe then
+    notify("[reposcope] README freshness metadata not saved, the file stays as it is: " .. tostring(kerr), 3)
+    return false
   end
   local ok, err = fs_json.write(path, data)
   if not ok then

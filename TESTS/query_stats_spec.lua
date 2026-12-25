@@ -91,6 +91,19 @@ return function(H)
     local again = reload()
     H.eq(next(again.load()), nil, "a second corruption also loads as empty")
     H.eq(H.read(corrupt_path), "{not json", "but the existing backup is left untouched")
+    H.eq(H.read(path .. ".corrupt.2"), "{different corruption", "and the second version has a file of its own")
+
+    -- Without the helper there is no copy, so nothing is written over the file.
+    do
+      local name = "lib.nvim.fs.quarantine"
+      local loaded, preload = package.loaded[name], package.preload[name]
+      package.loaded[name] = nil
+      package.preload[name] = function() error("not there") end
+      vim.fn.writefile({ "{third corruption" }, path)
+      reload().record("lost?")
+      package.loaded[name], package.preload[name] = loaded, preload
+      H.eq(H.read(path), "{third corruption", "without a copy the file stays as it is")
+    end
 
     -------------------------------------------------------------------------
     -- An empty file is not "corrupt" -- nothing to report, nothing to back up

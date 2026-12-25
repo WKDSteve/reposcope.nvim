@@ -26,6 +26,14 @@ local _cache = nil
 ---@type boolean
 local _unsaved = false
 
+---@internal
+---@param raw string
+---@return boolean
+local function is_table(raw)
+  local decoded = require("lib.nvim.json").decode((raw:gsub("^\239\187\191", "")))
+  return type(decoded) == "table"
+end
+
 ---Loads query run-counts from disk (cached after first call).
 ---
 --- A decode failure on an existing file is not the same situation as no
@@ -50,24 +58,11 @@ function M.load()
     local raw = fs_read(path)
     if raw and raw ~= "" then
       notify("[reposcope] Query stats file is corrupt or invalid JSON: " .. tostring(err), 4)
-      local backup_path = path .. ".corrupt"
-      -- Keep the earliest backup: a later restart that still finds the
-      -- file corrupt must not clobber a first-corruption copy with a
-      -- second, possibly different one (mirrors readme_cache.lua/metrics.lua).
-      if not is_readable_file(backup_path) then
-        -- `io.open`/`file:write` report failure through a nil/false return,
-        -- not a Lua error, so wrapping them in `pcall` alone never observes
-        -- it -- check the handle and the write result directly instead.
-        local fh, open_err = io.open(backup_path, "wb")
-        if not fh then
-          notify("[reposcope] Failed to back up corrupt query stats file: " .. tostring(open_err), 4)
-        else
-          local ok_write, write_err = fh:write(raw)
-          fh:close()
-          if not ok_write then
-            notify("[reposcope] Failed to back up corrupt query stats file: " .. tostring(write_err), 4)
-          end
-        end
+      local _, backup, kerr = require("reposcope.utils.may_replace")(path, is_table)
+      if backup then
+        notify("[reposcope] Corrupt query stats file kept at " .. backup, 4)
+      else
+        notify("[reposcope] Failed to back up corrupt query stats file: " .. tostring(kerr), 4)
       end
     end
     _cache = {}
@@ -84,6 +79,12 @@ end
 ---@return boolean success
 local function _save()
   local path = get_query_stats_path()
+  local safe, _, kerr = require("reposcope.utils.may_replace")(path, is_table)
+  if not safe then
+    notify("[reposcope] Query stats not saved, the file stays as it is: " .. tostring(kerr), 4)
+    _unsaved = true
+    return false
+  end
   local ok, err = fs_json.write(path, _cache or {})
   if not ok then
     notify("[reposcope] Failed to write query stats file: " .. tostring(err), 4)
