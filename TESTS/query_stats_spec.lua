@@ -126,10 +126,45 @@ return function(H)
       local loaded, preload = package.loaded[name], package.preload[name]
       package.loaded[name] = nil
       package.preload[name] = function() error("not there") end
+      -- lib.nvim.fs.may_replace holds its own reference to it, so that one has to be loaded anew
+      local dependent = "lib.nvim.fs.may_replace"
+      local kept = package.loaded[dependent]
+      package.loaded[dependent] = nil
       vim.fn.writefile({ "{third corruption" }, path)
       reload().record("lost?")
       package.loaded[name], package.preload[name] = loaded, preload
+      package.loaded[dependent] = kept
       H.eq(H.read(path), "{third corruption", "without a copy the file stays as it is")
+    end
+
+    -- lib.nvim.fs.may_replace decides; an older lib.nvim copies nothing, so a broken file stays.
+    do
+      local name = "lib.nvim.fs.may_replace"
+      local loaded, preload = package.loaded[name], package.preload[name]
+      local function with_lib(module, fn)
+        package.loaded[name] = nil
+        package.preload[name] = function()
+          if module then return module end
+          error("not there")
+        end
+        local ran, err = pcall(fn)
+        package.loaded[name], package.preload[name] = loaded, preload
+        assert(ran, err)
+      end
+
+      vim.fn.writefile({ '{"held":1}' }, path)
+      with_lib(function() return false, nil, "lib says no" end, function() reload().record("held") end)
+      H.eq(H.read(path), '{"held":1}', "lib.nvim.fs.may_replace is asked and obeyed")
+
+      with_lib(nil, function()
+        vim.fn.writefile({ "{fourth corruption" }, path)
+        reload().record("lost?")
+        H.eq(H.read(path), "{fourth corruption", "a broken file is not replaced without the lib check")
+        H.eq(vim.fn.filereadable(path .. ".corrupt.3"), 0, "with no copy made")
+        vim.fn.writefile({ '{"held":1}' }, path)
+        reload().record("held")
+        H.eq(vim.json.decode(H.read(path)).held, 2, "a healthy file is still saved")
+      end)
     end
 
     -------------------------------------------------------------------------
