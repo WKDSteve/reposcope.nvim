@@ -158,6 +158,27 @@ return function(H)
     end)
     vim.fn.delete(log_path)
 
+    -- A write that waits (Windows refuses the rename for a moment, `fs_json.write` retries after a `vim.wait`) lets
+    -- the event loop run: the next entry must not be made from the log without this one.
+    local fs_json = require("lib.nvim.fs.json")
+    local real_write, writes = fs_json.write, 0
+    fs_json.write = function(...)
+      writes = writes + 1
+      if writes == 1 then vim.wait(30) end
+      return real_write(...)
+    end
+    local waited, wait_err = pcall(with_metrics, {}, function(metrics)
+      for i = 1, 4 do
+        metrics.increase_success("overlap-" .. i, "q", "curl", "ctx", 1, 200)
+      end
+      vim.wait(2000, function() return writes >= 4 end)
+      vim.wait(50)
+      H.eq(vim.tbl_count(vim.json.decode(H.read(log_path))), 4, "no entry is lost to a write that had to wait")
+    end)
+    fs_json.write = real_write
+    vim.fn.delete(log_path)
+    if not waited then error(wait_err, 0) end
+
     -- A corrupt log is started over rather than crashing the next request --
     -- but the corrupt bytes are backed up first (ERR-11): the load-modify-
     -- save cycle below would otherwise silently overwrite them with a
