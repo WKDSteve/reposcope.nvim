@@ -93,6 +93,33 @@ return function(H)
     H.eq(H.read(corrupt_path), "{not json", "but the existing backup is left untouched")
     H.eq(H.read(path .. ".corrupt.2"), "{different corruption", "and the second version has a file of its own")
 
+    -- A file that cannot be read for a while keeps its counts.
+    do
+      vim.fn.writefile({ '{"old":5}' }, path)
+      local json = require("lib.nvim.fs.json")
+      local real_read, real_open = json.read, io.open
+      json.read = function(p)
+        if p == path then return nil, "read failed: locked" end
+        return real_read(p)
+      end
+      -- luacheck: ignore 122
+      io.open = function(p, mode)
+        if p == path then return nil, "Permission denied" end
+        return real_open(p, mode)
+      end
+      local locked = reload()
+      local ran, err = pcall(locked.record, "while-locked")
+      -- luacheck: ignore 122
+      json.read, io.open = real_read, real_open
+      assert(ran, err)
+      H.eq(vim.fn.readfile(path)[1], '{"old":5}', "nothing is written while the file cannot be read")
+      locked.record("after")
+      local stored = assert(json.read(path))
+      H.eq(stored.old, 5, "the stored count survives the next save")
+      H.eq(stored["while-locked"], 1, "and what was counted meanwhile is added")
+      H.eq(stored.after, 1)
+    end
+
     -- Without the helper there is no copy, so nothing is written over the file.
     do
       local name = "lib.nvim.fs.quarantine"

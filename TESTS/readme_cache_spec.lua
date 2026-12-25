@@ -215,6 +215,22 @@ return function(H)
       H.eq(H.read(corrupt_path), "{not json", "and the first one is still there")
       vim.fn.delete(meta_path .. ".corrupt.2")
       vim.fn.delete(corrupt_path)
+
+      -- a file that cannot be read for a while keeps its entries
+      vim.fn.writefile({ '{"kept":"2026-01-01"}' }, meta_path)
+      local json = require("lib.nvim.fs.json")
+      local real_read = json.read
+      json.read = function(p)
+        if p == meta_path then return nil, "read failed: locked" end
+        return real_read(p)
+      end
+      local locked = reload()
+      local ran, err = pcall(locked.set_updated_at, "o", "r", "2026-02-04")
+      json.read = real_read
+      assert(ran, err)
+      H.eq(H.read(meta_path), '{"kept":"2026-01-01"}', "nothing is written while the file cannot be read")
+      locked.set_updated_at("o", "r2", "2026-02-05")
+      H.eq(assert(json.read(meta_path)).kept, "2026-01-01", "the stored entry survives the next save")
     end
 
     ---------------------------------------------------------------------------
