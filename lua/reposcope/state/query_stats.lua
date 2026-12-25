@@ -25,6 +25,21 @@ local _cache = nil
 ---The last write failed, so the memory knows more than the file.
 ---@type boolean
 local _unsaved = false
+---The file could not be read, so the memory holds only what this session counted on top of it.
+---@type boolean
+local _blind = false
+
+---@internal
+---@param path string
+---@return table|nil on_disk
+---@return boolean unread  the file is there but cannot be read
+local function read_disk(path)
+  local stat, _, code = (vim.uv or vim.loop).fs_stat(path)
+  if not stat then return nil, code ~= "ENOENT" end
+  local decoded, err = fs_json.read(path)
+  if type(decoded) == "table" then return decoded, false end
+  return nil, tostring(err):find("^read failed") ~= nil
+end
 
 ---@internal
 ---@param raw string
@@ -48,13 +63,17 @@ function M.load()
   if _cache then return _cache end
 
   local path = get_query_stats_path()
+  _blind = false
   if not is_readable_file(path) then
+    local _, unread = read_disk(path)
+    _blind = unread
     _cache = {}
     return _cache
   end
 
   local decoded, err = fs_json.read(path)
   if not decoded or type(decoded) ~= "table" then
+    _blind = tostring(err):find("^read failed") ~= nil
     local raw = fs_read(path)
     if raw and raw ~= "" then
       notify("[reposcope] Query stats file is corrupt or invalid JSON: " .. tostring(err), 4)
@@ -79,7 +98,11 @@ end
 ---@return boolean success
 local function _save()
   local path = get_query_stats_path()
-  local safe, _, kerr = require("reposcope.utils.may_replace")(path, is_table)
+  local safe, kerr = false, "the file could not be read"
+  if not _blind then
+    local _
+    safe, _, kerr = require("reposcope.utils.may_replace")(path, is_table)
+  end
   if not safe then
     notify("[reposcope] Query stats not saved, the file stays as it is: " .. tostring(kerr), 4)
     _unsaved = true
@@ -102,7 +125,19 @@ end
 ---rewritten. A file that is gone or unreadable changes nothing, the memory is the better copy then.
 ---@return table<string, integer>
 local function _refresh()
-  if not _cache or _unsaved then return M.load() end
+  if not _cache then M.load() end
+  if _blind then
+    local on_disk, unread = read_disk(get_query_stats_path())
+    if on_disk then
+      for query, count in pairs(_cache) do
+        on_disk[query] = (tonumber(on_disk[query]) or 0) + count
+      end
+      _cache = on_disk
+    end
+    _blind = unread
+    return _cache
+  end
+  if _unsaved then return _cache end
   local on_disk = is_readable_file(get_query_stats_path()) and fs_json.read(get_query_stats_path()) or nil
   if type(on_disk) == "table" then _cache = on_disk end
   return _cache
@@ -147,6 +182,7 @@ end
 ---@return nil
 function M.clear_all()
   _cache = {}
+  _blind = false
   _save()
 end
 

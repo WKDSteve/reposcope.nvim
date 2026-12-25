@@ -103,6 +103,9 @@ local function is_table(raw)
   return type(decoded) == "table"
 end
 
+---The metadata file could not be read: `_meta` holds only what this session added.
+local _meta_blind = false
+
 ---@private
 ---@internal
 ---Loads the freshness-metadata file from disk (cached after first call).
@@ -122,13 +125,17 @@ local function _load_meta()
   if _meta then return _meta end
 
   local path = get_readme_meta_path()
+  _meta_blind = false
   if not is_readable_file(path) then
+    local stat, _, code = (vim.uv or vim.loop).fs_stat(path)
+    _meta_blind = stat ~= nil or code ~= "ENOENT"
     _meta = {}
     return _meta
   end
 
   local decoded, err = fs_json.read(path)
   if not decoded or type(decoded) ~= "table" then
+    _meta_blind = tostring(err):find("^read failed") ~= nil
     local raw = fs_read(path)
     if raw and raw ~= "" then
       notify("[reposcope] README freshness metadata is corrupt or invalid JSON: " .. tostring(err), 3)
@@ -158,10 +165,26 @@ local function _save_meta(key)
   local path = get_readme_meta_path()
   local data = _meta or {}
   if key then
-    local on_disk = is_readable_file(path) and fs_json.read(path) or nil
+    local on_disk, read_err
+    if is_readable_file(path) then
+      on_disk, read_err = fs_json.read(path)
+    end
     if type(on_disk) == "table" then
+      if _meta_blind then
+        for other, stamp in pairs(data) do
+          on_disk[other] = stamp
+        end
+        _meta, _meta_blind = on_disk, false
+      end
       on_disk[key] = data[key]
       data = on_disk
+    elseif tostring(read_err):find("^read failed") or (_meta_blind and not is_readable_file(path)) then
+      local stat, _, code = (vim.uv or vim.loop).fs_stat(path)
+      if stat or code ~= "ENOENT" then
+        notify("[reposcope] README freshness metadata not saved, the file cannot be read", 3)
+        return false
+      end
+      _meta_blind = false
     end
   end
   local safe, _, kerr = require("reposcope.utils.may_replace")(path, is_table)
@@ -407,6 +430,7 @@ end
 function M.clear_all()
   M.readme_cache = {}
   _meta = {}
+  _meta_blind = false
   _save_meta()
 
   local dir = get_readme_filecache_dir()
