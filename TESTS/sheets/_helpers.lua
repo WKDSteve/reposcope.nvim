@@ -339,3 +339,36 @@ function _G.documented_keys()
   end
   return keys
 end
+
+---Type <C-c> as if read from the keyboard already. Sent as `input`, it is Neovim's interrupt and reaches no mapping
+---when it arrives while an event is handled (a timer, a scheduled redraw, a toast), which happens now and then.
+function _G.type_clone() vim.api.nvim_feedkeys(vim.keycode("<C-c>"), "t", false) end
+
+---Whether at least `n` clones were started so far, by their toast "Cloning <name> into <target>...". Waited for on its
+---own, it tells a clone that never started (a lost key, a refused target) from one that failed or takes too long.
+---@param n integer
+---@return boolean
+function _G.clone_started(n)
+  local count = 0
+  for _, entry in ipairs(require("lib.nvim.notify.popup").history("reposcope")) do
+    if tostring(entry.message):find("Cloning %S+ into ") then count = count + 1 end
+  end
+  return count >= n
+end
+
+---True, or an error with the message when the clone started last has failed: a `wait` for its end then stops at once
+---and says why, instead of running into its timeout.
+---@return boolean
+function _G.clone_ok()
+  local failed
+  for _, entry in ipairs(require("lib.nvim.notify.popup").history("reposcope")) do
+    local message = tostring(entry.message)
+    if message:find("Cloning %S+ into ") then
+      failed = nil
+    elseif message:find("Clone failed: ", 1, true) then
+      failed = message
+    end
+  end
+  if failed then error(failed, 0) end
+  return true
+end

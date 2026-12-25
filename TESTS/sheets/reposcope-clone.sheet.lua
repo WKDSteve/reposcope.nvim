@@ -30,7 +30,7 @@ return {
     { wait = [[_G.preview():find("README of alice/spotlight", 1, true) ~= nil]] },
     { input = "<Down>", note = "to bob/lantern" },
     { wait = [[_G.selected() == 2 and _G.preview():find("README of bob/lantern", 1, true) ~= nil]] },
-    { input = "<C-c>", note = "clone: the path prompt offers clone.std_dir" },
+    { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt offers clone.std_dir" },
     { input = "<CR>", note = "take it (a call into the child would wait for the prompt, so no wait in between)" },
     { wait = [[#_G.fake:calls("git") == 1]], timeout = 10000, note = "git was started (slow under load on Windows)" },
     {
@@ -38,7 +38,7 @@ return {
       note = "git clone <url> <std_dir>/<name>",
     },
     {
-      wait = [[#_G.cloned_events == 1]],
+      wait = [[_G.clone_ok() and #_G.cloned_events == 1]],
       timeout = 10000,
       note = "the clone finished: User ReposcopeCloned fired once",
     },

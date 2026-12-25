@@ -63,9 +63,10 @@ return {
     { wait = [[_G.preview():find("README of alice/spotlight", 1, true) ~= nil]] },
     { input = "<Down>", note = "to bob/lantern" },
     { wait = [[_G.selected() == 2 and _G.preview():find("README of bob/lantern", 1, true) ~= nil]] },
-    { input = "<C-c>", note = "clone: the path prompt" },
+    { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt" },
     { input = "<C-u>~/tilde-target<CR>", note = "clear the offered folder, type ~/tilde-target" },
-    { wait = [[#_G.cloned_events == 1]], timeout = 30000, note = "the real clone finished" },
+    { wait = "_G.clone_started(1)", note = "the clone started" },
+    { wait = [[_G.clone_ok() and #_G.cloned_events == 1]], timeout = 30000, note = "the real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[1].path) == vim.fs.normalize(_G.home .. "/tilde-target/lantern")
         and vim.fn.isdirectory(_G.home .. "/tilde-target/lantern/.git") == 1]],
@@ -76,9 +77,10 @@ return {
       note = "no folder called ~ in the working directory, no Invalid path",
     },
     { expect = [[vim.fn.mode() == "i" and _G.in_field("keywords")]], note = "back in the prompt" },
-    { input = "<C-c>", note = "clone again" },
+    { lua = "_G.type_clone()", note = "<C-c>, clone again" },
     { input = "<C-u>$REPOS_DIR<CR>", note = "type $REPOS_DIR" },
-    { wait = [[#_G.cloned_events == 2]], timeout = 30000, note = "the second real clone finished" },
+    { wait = "_G.clone_started(2)", note = "the clone started" },
+    { wait = [[_G.clone_ok() and #_G.cloned_events == 2]], timeout = 30000, note = "the second real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[2].path) == vim.fs.normalize(_G.var_dir .. "/lantern")
         and vim.fn.isdirectory(_G.var_dir .. "/lantern/.git") == 1]],
@@ -93,9 +95,10 @@ return {
       _G.setup({ readme_precache_count = 0, clone = { type = "git" } })]],
       note = "clone.std_dir not set, $REPOS_DIR empty again",
     },
-    { input = "<C-c>", note = "clone again" },
+    { lua = "_G.type_clone()", note = "<C-c>, clone again" },
     { input = "<CR>", note = "take the offered folder" },
-    { wait = [[#_G.cloned_events == 3]], timeout = 30000, note = "the third real clone finished" },
+    { wait = "_G.clone_started(3)", note = "the clone started" },
+    { wait = [[_G.clone_ok() and #_G.cloned_events == 3]], timeout = 30000, note = "the third real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[3].path) == vim.fs.normalize(_G.var_dir .. "/lantern")
         and vim.fn.isdirectory(_G.var_dir .. "/lantern/.git") == 1]],

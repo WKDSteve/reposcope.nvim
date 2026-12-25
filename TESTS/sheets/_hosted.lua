@@ -96,8 +96,3 @@ end
 ---Use `tool` for the next clone.
 ---@param tool string
 function _G.clone_with(tool) require("reposcope.config").options.clone.type = tool end
-
----Type <C-c> as if read from the keyboard already. Sent as input (reposcope-clone.sheet.lua does), it is Neovim's
----interrupt and reaches no mapping when it arrives while an event is handled, and with the timers of a second
----plugin and of the toasts that happens now and then.
-function _G.type_clone() vim.api.nvim_feedkeys(vim.keycode("<C-c>"), "t", false) end
