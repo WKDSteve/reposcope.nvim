@@ -74,6 +74,8 @@ return function(H)
             if opts.missing[name] then return false, "module '" .. name .. "' not found" end
             return real(name)
           end
+          local installed = mod._installed
+          mod._installed = function(name, repo) return not opts.missing[name] and installed(name, repo) end
         end
         mod.check()
         fn(report)
@@ -185,6 +187,25 @@ return function(H)
     },
     function(report) H.ok(entry(report, "info", "hover.nvim not installed"), "a missing hover.nvim is information") end
   )
+
+  -- Listed by lazy.nvim and not loaded yet: installed, and the report leaves it unloaded.
+  local lazy, preload, hover_loads = package.loaded["lazy.core.config"], package.preload["hover.registry"], 0
+  package.loaded["lazy.core.config"] = { plugins = { ["hover.nvim"] = { dir = vim.uv.cwd() } } }
+  package.preload["hover.registry"] = function()
+    hover_loads = hover_loads + 1
+    return {}
+  end
+  local ran, failure = pcall(
+    with_health,
+    { available = { curl = true }, request_tool = "curl", token = true, images = false },
+    function(report)
+      H.ok(entry(report, "ok", "hover.nvim found"), "an unloaded hover.nvim is not missing")
+      H.eq(hover_loads, 0, "and the report does not load it")
+    end
+  )
+  package.loaded["lazy.core.config"], package.preload["hover.registry"] = lazy, preload
+  package.loaded["hover.registry"] = nil
+  if not ran then error(failure, 0) end
 
   ---------------------------------------------------------------------------
   -- One tool missing is not a problem; all three missing is

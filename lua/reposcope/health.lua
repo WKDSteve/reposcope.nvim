@@ -21,6 +21,18 @@ local env_has = require("reposcope.utils.env").has
 ---@return any module_or_error
 function M._try_require(name) return pcall(require, name) end
 
+---@internal
+--- Whether an optional plugin is installed, asked without loading it: a `require` under lazy.nvim runs its
+--- `config`, and a report must not start plugins.
+---@param name string
+---@param repo string  the name lazy.nvim lists the plugin under
+---@return boolean
+function M._installed(name, repo)
+  local ok, req = M._try_require("lib.nvim.require")
+  if ok and type(req.installed) == "function" then return req.installed(name, { repo = repo }) end
+  return (M._try_require(name))
+end
+
 ---@return nil
 function M.check()
   health.start("Reposcope: plugin healthcheck")
@@ -197,8 +209,8 @@ function M.check()
   ---------------------------------------------------------------------------
   -- Previews in any buffer (optional, hover.nvim)
   ---------------------------------------------------------------------------
-  if M._try_require("hover.registry") then
-    health.ok("hover.nvim found: owner/repo previews in any buffer")
+  if M._installed("hover.registry", "hover.nvim") then
+    health.ok("hover.nvim found: owner/repo previews in any buffer (unless hover = false)")
   else
     health.info("hover.nvim not installed: no owner/repo preview under the cursor")
   end
