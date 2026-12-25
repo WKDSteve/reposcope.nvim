@@ -28,8 +28,9 @@ function S.new(name)
   ---Starts a clone operation using the given path and UUID
   ---@param path string The target directory for cloning
   ---@param uuid string A unique request identifier
+  ---@param infos? CloneInfo What to clone (default: the repository selected now)
   ---@return nil
-  function M.clone(path, uuid)
+  function M.clone(path, uuid, infos)
     if not request_state.is_registered(uuid) then
       notify("[reposcope] Clone request: UUID is not registered", 2)
       return
@@ -53,7 +54,7 @@ function S.new(name)
 
     request_state.start_request(uuid)
 
-    local infos = get_clone_informations()
+    infos = infos or get_clone_informations()
     if not infos then
       request_state.end_request(uuid)
       return

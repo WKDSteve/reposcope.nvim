@@ -19,9 +19,10 @@
 ---@field name string The name of the repository
 ---@field url string The repository's clone/web URL
 ---@field branch? string The repository's default branch, when the provider reported one
+---@field label? string How a message names it: `owner/name`
 
 ---@class CloneManagerModule
----@field clone fun(path: string, uuid: string): nil Starts a clone operation for the selected repository
+---@field clone fun(path: string, uuid: string, infos?: CloneInfo): nil Starts a clone operation for `infos`, or for the selected repository
 
 ---@class CloneCommandBuilderModule
 ---@field build_command fun(clone_type: string, repo_url: string, output_dir: string, branch?: string): string[]

@@ -30,8 +30,8 @@ return function(H)
           fetch = function() end,
         },
         cloner = {
-          clone = function(path, uuid)
-            env.calls[#env.calls + 1] = { p = name, what = "clone", path = path, uuid = uuid }
+          clone = function(path, uuid, infos)
+            env.calls[#env.calls + 1] = { p = name, what = "clone", path = path, uuid = uuid, infos = infos }
           end,
         },
         query_builder = {
@@ -47,6 +47,7 @@ return function(H)
       ["reposcope.providers.codeberg.entrypoint"] = entry("codeberg"),
       ["reposcope.cache.repository_cache"] = {
         clear_relevance_result = function() env.calls[#env.calls + 1] = { what = "clear_relevance" } end,
+        get_selected = function() return env.selected end,
       },
       ["reposcope.utils.debug"] = {
         notify = function(msg) env.notes[#env.notes + 1] = msg end,
@@ -54,7 +55,7 @@ return function(H)
         debugf = function() end,
         options = { dev_mode = false },
       },
-    }, { "reposcope.controllers.provider_controller" }, function()
+    }, { "reposcope.controllers.provider_controller", "reposcope.controllers.clone_info" }, function()
       local config = require("reposcope.config")
       local saved = config.options.provider
       local ok, err = pcall(fn, require("reposcope.controllers.provider_controller"), env, config)
@@ -244,6 +245,7 @@ return function(H)
     local ok, err = pcall(function()
       with_controller(function(controller, env, config)
         config.options.provider = "github"
+        env.selected = { name = "one", html_url = "https://x/a/one", owner = { login = "a" } }
         controller.start_clone()
         vim.wait(200, function()
           for _, call in ipairs(env.calls) do
@@ -252,7 +254,7 @@ return function(H)
           return false
         end)
 
-        H.eq(prompts[1].prompt, "Set clone path: ", "the user is asked where to clone")
+        H.eq(prompts[1].prompt, "Clone a/one into: ", "the user is asked where to clone which repository")
         -- `dir`, not `file`: a clone target can only be a directory, and file
         -- completion would offer candidates that cannot be the answer.
         H.eq(prompts[1].completion, "dir", "with directory completion")
@@ -276,7 +278,43 @@ return function(H)
         controller.start_clone()
         vim.wait(100)
         H.eq(#env.calls, before, "cancelling the prompt dispatches nothing")
-        H.contains(env.notes[#env.notes], "Cloning canceled", "and says so")
+        H.contains(env.notes[#env.notes], "Cloning a/one canceled", "and says so")
+      end)
+    end)
+
+    vim.ui.input = original_input
+    require("reposcope.state.requests_state").clear_all_requests()
+    if not ok then error(err, 0) end
+  end
+
+  -- The prompt stays open while the selection moves, a search answers or the
+  -- provider is switched: what is cloned is what the question was about.
+  do
+    local original_input = vim.ui.input
+    local confirm
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.ui.input = function(_, on_confirm) confirm = on_confirm end
+
+    local ok, err = pcall(function()
+      with_controller(function(controller, env, config)
+        config.options.provider = "github"
+        env.selected = { name = "one", html_url = "https://x/a/one", owner = { login = "a" }, default_branch = "main" }
+        controller.start_clone()
+        env.selected = { name = "two", html_url = "https://x/b/two", owner = { login = "b" } }
+        config.options.provider = "gitlab"
+        confirm("/tmp/clones")
+        vim.wait(200, function() return #env.calls > 0 end)
+        H.eq(#env.calls, 1, "a late answer dispatches one clone")
+        H.eq(env.calls[1].p, "github", "to the provider the question was asked under")
+        local infos = env.calls[1].infos or {}
+        H.eq(infos.url, "https://x/a/one", "of the repository that was selected at the question")
+        H.eq(infos.name, "one", "under its name")
+        H.eq(infos.branch, "main", "and its branch")
+
+        confirm, env.selected = nil, nil
+        controller.start_clone()
+        H.eq(confirm, nil, "without a selected repository nothing is asked")
+        H.contains(env.notes[#env.notes], "Repository is nil", "and it is said")
       end)
     end)
 
