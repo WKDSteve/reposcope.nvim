@@ -80,12 +80,21 @@ end
 
 ---@private
 ---@internal
+---Whether this is a request log: a JSON object. `null` decodes to a table shared by all of lib.nvim, and an entry
+---added to a list would leave a file that is neither.
+---@param decoded any
+---@return boolean
+local function is_log(decoded)
+  return type(decoded) == "table"
+    and decoded ~= require("lib.lua.null").NULL
+    and (next(decoded) == nil or not vim.islist(decoded))
+end
+
+---@private
+---@internal
 ---@param raw string
 ---@return boolean
-local function is_table(raw)
-  local decoded = require("lib.nvim.json").decode((raw:gsub("^\239\187\191", "")))
-  return type(decoded) == "table"
-end
+local function decodes(raw) return is_log(require("lib.nvim.json").decode((raw:gsub("^\239\187\191", "")))) end
 
 ---The last reason a log file was left alone, so that not every request repeats it.
 ---@type table<string, string>
@@ -99,17 +108,17 @@ local _refused = {}
 ---@return table|nil logs nil when the file must stay as it is: not readable, or broken and not copied
 local function read_logs(log_path)
   local decoded, read_err = fs_json.read(log_path)
-  if type(decoded) == "table" then
+  if is_log(decoded) then
     _refused[log_path] = nil
     return decoded
   end
 
-  local safe, backup, why = require("reposcope.utils.may_replace")(log_path, is_table)
+  local safe, backup, why = require("reposcope.utils.may_replace")(log_path, decodes)
   if safe and not backup then
     -- nothing to lose only when there is nothing: a file that could not be read above but can be now has entries
     local stat = fs_stat(log_path)
     if stat and stat.size > 0 then
-      safe, why = false, tostring(read_err)
+      safe, why = false, read_err or "it changed while it was read"
     end
   end
   if not safe then
@@ -123,10 +132,8 @@ local function read_logs(log_path)
 
   _refused[log_path] = nil
   if backup then
-    notify(
-      ("[reposcope] '%s' is not valid JSON (%s); original kept at '%s'"):format(log_path, tostring(read_err), backup),
-      vim.log.levels.ERROR
-    )
+    local what = read_err and ("not valid JSON (%s)"):format(read_err) or "not a request log"
+    notify(("[reposcope] '%s' is %s; original kept at '%s'"):format(log_path, what, backup), vim.log.levels.ERROR)
   end
   return {}
 end
