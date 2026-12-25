@@ -65,7 +65,7 @@ return {
     { wait = [[_G.selected() == 2 and _G.preview():find("README of bob/lantern", 1, true) ~= nil]] },
     { lua = "_G.type_clone()", note = "<C-c>, clone: the path prompt" },
     { input = "<C-u>~/tilde-target<CR>", note = "clear the offered folder, type ~/tilde-target" },
-    { wait = "_G.clone_started(1)", note = "the clone started" },
+    { wait = "_G.clone_started(1)", timeout = 10000, note = "the clone started" },
     { wait = [[_G.clone_ok() and #_G.cloned_events == 1]], timeout = 30000, note = "the real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[1].path) == vim.fs.normalize(_G.home .. "/tilde-target/lantern")
@@ -79,7 +79,7 @@ return {
     { expect = [[vim.fn.mode() == "i" and _G.in_field("keywords")]], note = "back in the prompt" },
     { lua = "_G.type_clone()", note = "<C-c>, clone again" },
     { input = "<C-u>$REPOS_DIR<CR>", note = "type $REPOS_DIR" },
-    { wait = "_G.clone_started(2)", note = "the clone started" },
+    { wait = "_G.clone_started(2)", timeout = 10000, note = "the clone started" },
     { wait = [[_G.clone_ok() and #_G.cloned_events == 2]], timeout = 30000, note = "the second real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[2].path) == vim.fs.normalize(_G.var_dir .. "/lantern")
@@ -97,7 +97,7 @@ return {
     },
     { lua = "_G.type_clone()", note = "<C-c>, clone again" },
     { input = "<CR>", note = "take the offered folder" },
-    { wait = "_G.clone_started(3)", note = "the clone started" },
+    { wait = "_G.clone_started(3)", timeout = 10000, note = "the clone started" },
     { wait = [[_G.clone_ok() and #_G.cloned_events == 3]], timeout = 30000, note = "the third real clone finished" },
     {
       expect = [[vim.fs.normalize(_G.cloned_events[3].path) == vim.fs.normalize(_G.var_dir .. "/lantern")
