@@ -165,3 +165,15 @@ group `reposcope_prompt_autocmds` (cleared/recreated on setup, removed on `clean
 | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `TextChangedI`, `TextChangedP`, `TextChanged`                 | Reads line 2 of the active prompt buffer, stores it as that field's text |
 | `CursorMoved`, `CursorMovedI`, `InsertEnter`, `InsertLeave`   | Locks the cursor to line 2 of the current prompt buffer                  |
+
+### README viewer
+
+A buffer-local, one-shot `BufWipeout` autocommand on the viewer buffer
+([`ui/actions/readme_viewer.lua`](../lua/reposcope/ui/actions/readme_viewer.lua)) restores the
+prompt keymaps and autocommands however the viewer is closed.
+
+### Events Reposcope fires
+
+| Event  | Pattern           | When                                                          |
+| ------ | ----------------- | ------------------------------------------------------------- |
+| `User` | `ReposcopeCloned` | After a successful `git` or `gh` clone; `data = { path, url }` |
