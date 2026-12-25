@@ -210,6 +210,20 @@ return function(H)
     vim.fn.delete(backup_path)
     vim.fn.delete(backup_path .. ".2")
 
+    -- Valid JSON that is no log is lost to a rewrite just the same.
+    for name, content in pairs({ null = "null", list = '[{"type":"api_success"}]' }) do
+      vim.fn.writefile({ content }, log_path)
+      with_metrics({}, function(metrics, notes)
+        metrics.increase_success("after-" .. name, "q", "curl", "ctx", 1, 200)
+        vim.wait(500, function() return H.read(log_path):find("after-" .. name, 1, true) ~= nil end)
+        H.eq(vim.fn.filereadable(backup_path), 1, name .. ": the original is kept")
+        H.contains(H.read(backup_path), content, name .. ": with its bytes")
+        H.contains(table.concat(notes, "\n"), "is not a request log", name .. ": and that is reported")
+        H.eq(vim.tbl_count(vim.json.decode(H.read(log_path))), 1, name .. ": the fresh log holds the new entry only")
+      end)
+      vim.fn.delete(backup_path)
+    end
+
     -- No copy, no write: the broken log stays, and only the first request says so.
     local helper = "reposcope.utils.may_replace"
     local real_may = package.loaded[helper]
