@@ -15,11 +15,9 @@
 --- Stored as a single JSON file under `stdpath("data")`, not the cache: the
 --- user made this list, emptying the cache must not take it. A file from the
 --- former place is moved over on first use. Follows the same conventions as `state.session_state` (`safe_mkdir` before
---- writing, errors reported via `utils.debug.notify`). A corrupt file on
---- load is backed up before being replaced -- `io.open`/`file:write`'s
---- handle and write result are checked directly rather than trusting a
---- `pcall` around them, since neither reports failure through a Lua error
---- (same idiom as `cache.readme_cache`/`utils.metrics`/`state.query_stats`).
+--- writing, errors reported via `utils.debug.notify`). A corrupt file is
+--- backed up before being replaced (`utils.may_replace`, as in
+--- `cache.readme_cache`/`state.query_stats`).
 --- Loaded once and cached in memory; `toggle()` re-reads the file (a second
 --- Neovim may have changed it) and re-saves immediately, so a crash never
 --- loses more than the single most recent change.
@@ -38,9 +36,37 @@ local source = require("reposcope.providers.source")
 
 ---@type FavoriteRepo[]|nil
 local _cache = nil
----The last write failed, so the memory knows more than the file.
----@type boolean
-local _unsaved = false
+---Changes the file does not have yet, because it could not be read or written: each one is applied again to what the
+---file holds by then.
+---@type (fun(favs: FavoriteRepo[]): FavoriteRepo[])[]
+local _pending = {}
+
+---@private
+---@internal
+---Whether this is a favorites file. A JSON object is none (a later format, or another file): an entry appended to it
+---would neither be found again nor leave the object as it was.
+---@param decoded any
+---@return boolean
+local function is_favorites(decoded) return type(decoded) == "table" and (next(decoded) == nil or vim.islist(decoded)) end
+
+---@private
+---@internal
+---@param raw string
+---@return boolean
+local function decodes(raw) return is_favorites(require("lib.nvim.json").decode((raw:gsub("^\239\187\191", "")))) end
+
+---@private
+---@internal
+---@param path string
+---@return FavoriteRepo[]|nil on_disk
+---@return string|nil broken The file was read and is no favorites file: why
+local function read_disk(path)
+  if not is_readable_file(path) then return nil end
+  local decoded, err = fs_json.read(path)
+  if is_favorites(decoded) then return next(decoded) and decoded or {} end
+  if tostring(err):find("^read failed") then return nil end
+  return nil, err and tostring(err) or "not a list"
+end
 
 ---@private
 ---@internal
@@ -64,55 +90,27 @@ end
 
 ---Loads favorites from disk (cached after first call).
 ---
---- A decode failure on an existing file is not the same situation as no
---- file existing at all: `M.toggle()` always rewrites the WHOLE file via
---- `_save()`, so falling straight through to an empty list here means the
---- very next favorite toggled silently replaces a corrupt file with a
---- single-entry list -- every previously favorited repository gone with no
---- trace it ever existed. The original bytes are backed up once, so "the
---- file was briefly unreadable" never turns into "the favorites are gone".
+--- The whole file is rewritten on every change, so a file that does not decode is copied beside itself first (each
+--- broken version once), and one that cannot be read is never replaced: `_save()` refuses, and the next change is
+--- made to what the file holds once it can be read again.
 ---@return FavoriteRepo[]
 function M.load()
   if _cache then return _cache end
 
   local path = _migrate()
-  if not is_readable_file(path) then
-    _cache = {}
-    return _cache
-  end
-
-  local decoded, err = fs_json.read(path)
-  if not decoded or type(decoded) ~= "table" then
-    local raw = fs_read(path)
-    if raw and raw ~= "" then
-      notify("[reposcope] Favorites file is corrupt or invalid JSON: " .. tostring(err), 4)
-      local backup_path = path .. ".corrupt"
-      -- Keep the earliest backup: a later restart that still finds the
-      -- file corrupt must not clobber a first-corruption copy with a
-      -- second, possibly different one (same idiom as
-      -- readme_cache.lua/metrics.lua/query_stats.lua).
-      if not is_readable_file(backup_path) then
-        -- `io.open`/`file:write` report failure through a nil/false return,
-        -- not a Lua error, so wrapping them in `pcall` alone never observes
-        -- it (LLS-31) -- check the handle and the write result directly
-        -- instead.
-        local fh, open_err = io.open(backup_path, "wb")
-        if not fh then
-          notify("[reposcope] Failed to back up corrupt favorites file: " .. tostring(open_err), 4)
-        else
-          local ok_write, write_err = fh:write(raw)
-          fh:close()
-          if not ok_write then
-            notify("[reposcope] Failed to back up corrupt favorites file: " .. tostring(write_err), 4)
-          end
-        end
-      end
+  local on_disk, broken = read_disk(path)
+  local raw = broken and fs_read(path)
+  if raw and raw ~= "" then
+    notify("[reposcope] Favorites file is corrupt or invalid JSON: " .. broken, 4)
+    local _, backup, kerr = require("reposcope.utils.may_replace")(path, decodes)
+    if backup then
+      notify("[reposcope] Corrupt favorites file kept at " .. backup, 4)
+    else
+      notify("[reposcope] Failed to back up corrupt favorites file: " .. tostring(kerr), 4)
     end
-    _cache = {}
-    return _cache
   end
 
-  _cache = decoded
+  _cache = on_disk or {}
   return _cache
 end
 
@@ -122,18 +120,30 @@ end
 ---rewritten. A file that is gone or unreadable changes nothing, the memory is the better copy then.
 ---@return FavoriteRepo[]
 local function _refresh()
-  if not _cache or _unsaved then return M.load() end
-  local on_disk = is_readable_file(get_favorites_path()) and fs_json.read(get_favorites_path()) or nil
-  if type(on_disk) == "table" then _cache = on_disk end
+  if not _cache then M.load() end
+  local on_disk = read_disk(get_favorites_path())
+  if on_disk then
+    for _, change in ipairs(_pending) do
+      on_disk = change(on_disk)
+    end
+    _cache = on_disk
+  end
   return _cache
 end
 
 ---@private
 ---@internal
 ---Writes the current in-memory favorites list to disk.
+---@param change fun(favs: FavoriteRepo[]): FavoriteRepo[] What was just done to it, kept until it is saved
 ---@return boolean success
-local function _save()
+local function _save(change)
+  _pending[#_pending + 1] = change
   local path = get_favorites_path()
+  local safe, _, kerr = require("reposcope.utils.may_replace")(path, decodes)
+  if not safe then
+    notify("[reposcope] Favorites not saved, the file stays as it is: " .. tostring(kerr), 4)
+    return false
+  end
   for _, fav in ipairs(_cache or {}) do
     local found = type(fav) == "table" and fav.provider == nil and source.from_url(fav.html_url) or nil
     if found then
@@ -143,11 +153,10 @@ local function _save()
   local ok, err = fs_json.write(path, _cache or {})
   if not ok then
     notify("[reposcope] Failed to write favorites file: " .. tostring(err), 4)
-    _unsaved = true
     return false
   end
 
-  _unsaved = false
+  _pending = {}
   return true
 end
 
@@ -191,20 +200,19 @@ function M.toggle(repo)
   local scope = source.scope(src)
   -- What the user toggles is the state they see, not one another Neovim made of it meanwhile.
   local adding = not M.is_favorite(owner, name, src)
-  local favs = _refresh()
+  _refresh()
 
-  for i = #favs, 1, -1 do
-    if _matches(favs[i], owner, name, scope) then
-      if adding then return true end
-      table.remove(favs, i)
-    end
+  local function without(favs)
+    return vim.tbl_filter(function(fav) return not _matches(fav, owner, name, scope) end, favs)
   end
   if not adding then
-    _save()
+    _cache = without(_cache)
+    _save(without)
     return false
   end
+  if M.is_favorite(owner, name, src) then return true end
 
-  favs[#favs + 1] = {
+  local entry = {
     -- A URL on an unknown host stays unassigned: written as "github" it would be asked there from then on.
     provider = not src.unknown_host and src.provider or nil,
     base_url = src.base_url,
@@ -216,21 +224,51 @@ function M.toggle(repo)
     stargazers_count = repo.stargazers_count,
     readme = readme_cache_get(owner, name, scope),
   }
-  _save()
+  local function with(favs)
+    favs = without(favs)
+    favs[#favs + 1] = entry
+    return favs
+  end
+  _cache = with(_cache)
+  _save(with)
   return true
 end
 
----Returns a deep copy of the persisted favorites list.
+---Type of the fields the readers of `list()` use.
+local FIELDS = {
+  owner = "string",
+  name = "string",
+  description = "string",
+  html_url = "string",
+  default_branch = "string",
+  stargazers_count = "number",
+  readme = "string",
+}
+
+---Returns a deep copy of the persisted favorites that name a repository. An entry that does not, and a field of
+---another type (a JSON null, a hand-made edit), stay in the file and are left out here.
 ---@return FavoriteRepo[]
-function M.list() return vim.deepcopy(M.load()) end
+function M.list()
+  local list = {}
+  for _, fav in ipairs(M.load()) do
+    if type(fav) == "table" then
+      local copy = vim.deepcopy(fav)
+      for field, kind in pairs(FIELDS) do
+        if type(copy[field]) ~= kind then copy[field] = nil end
+      end
+      if (copy.owner or "") ~= "" and (copy.name or "") ~= "" then list[#list + 1] = copy end
+    end
+  end
+  return list
+end
 
 ---Removes all favorites.
 ---@return nil
 function M.clear_all()
   -- Else the former file would stay behind, and be moved over as soon as the new one is gone.
   _migrate()
-  _cache = {}
-  _save()
+  _cache, _pending = {}, {}
+  _save(function() return {} end)
 end
 
 return M

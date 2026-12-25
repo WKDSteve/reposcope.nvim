@@ -256,6 +256,7 @@ return function(H)
               default_branch = "master",
               stargazers_count = 15000,
               updated_at = "2026-01-01T00:00:00Z",
+              reposcope_source = { provider = "gitlab" },
             },
             { name = "fzf-lua", owner = { login = "ibhagwan" }, description = "Fuzzy", stargazers_count = 2000 },
           },
@@ -271,6 +272,7 @@ return function(H)
 
       local items = cache.get().items
       H.eq(#items, 2, "both repositories are cached")
+      H.eq(items[1].reposcope_source.provider, "github", "as GitHub's, whatever the answer calls itself")
       H.eq(items[1].name, "telescope.nvim", "in order")
       H.eq(items[1].owner.login, "nvim-telescope", "with their owner")
       H.eq(cache.get().total_count, 2, "and the total count comes from the response")

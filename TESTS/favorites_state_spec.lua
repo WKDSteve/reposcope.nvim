@@ -72,6 +72,7 @@ return function(H)
     favs = reload()
     favs.load()
     H.eq(H.read(corrupt_path), "{not valid json", "the first backup survives a second corrupt load")
+    vim.fn.delete(corrupt_path .. ".2")
     vim.fn.delete(corrupt_path)
 
     -- An empty file is not "corrupt" -- nothing to report, nothing to back
@@ -82,6 +83,61 @@ return function(H)
     H.eq(type(empty_loaded), "table", "an empty file loads as a table, not an error")
     H.eq(#empty_loaded, 0, "and as empty")
     H.eq(vim.fn.filereadable(corrupt_path), 0, "no backup slot is consumed for it")
+
+    -- Every broken version is kept, not only the first ----------------------------
+    vim.fn.writefile({ "{first" }, favorites_path)
+    reload().toggle(repo)
+    vim.fn.writefile({ "{second" }, favorites_path)
+    reload().toggle(repo)
+    H.eq(H.read(corrupt_path), "{first", "the first broken file is kept")
+    H.eq(H.read(corrupt_path .. ".2"), "{second", "and so is a later one")
+
+    -- An object is no list of favorites: an entry added to it would not be found again.
+    local newer = '{"version":2,"favorites":[]}'
+    vim.fn.writefile({ newer }, favorites_path)
+    reload().toggle(repo)
+    H.eq(H.read(corrupt_path .. ".3"), newer, "a file of another shape is kept as it was")
+    H.eq(#reload().list(), 1, "and the new favorite is readable")
+
+    -- Entries nothing can be done with stay in the file and out of the views -------
+    local odd = '[5,"x",{"owner":null,"name":"b"},{"owner":"o","name":"c","readme":null,"stargazers_count":"9"}]'
+    vim.fn.writefile({ odd }, favorites_path)
+    favs = reload()
+    local list = favs.list()
+    H.eq(#list, 1, "only what names a repository is listed")
+    H.eq(list[1].name, "c", "an entry with odd fields is")
+    H.eq(list[1].readme, nil, "a JSON null is no README")
+    H.eq(list[1].stargazers_count, nil, "and a text no number")
+    favs.toggle(repo)
+    local raw = vim.json.decode(H.read(favorites_path))
+    H.eq(#raw, 5, "nothing is dropped from the file")
+    H.eq(raw[4].stargazers_count, "9", "not even a field")
+
+    -- A file that cannot be read for a moment, or not be written, costs nobody's entries ---
+    local fs_json = require("lib.nvim.fs.json")
+    local real_read, real_write = fs_json.read, fs_json.write
+    local real_may = package.loaded["reposcope.utils.may_replace"]
+    local stubbed, stub_err = pcall(function()
+      vim.fn.writefile({ '[{"owner":"o","name":"old"}]' }, favorites_path)
+      fs_json.read = function() return nil, "read failed: EBUSY" end
+      package.loaded["reposcope.utils.may_replace"] = function() return false, nil, "EBUSY" end
+      favs = reload()
+      favs.toggle(repo)
+      H.eq(H.read(favorites_path), '[{"owner":"o","name":"old"}]', "an unreadable file is not written over")
+      fs_json.read, package.loaded["reposcope.utils.may_replace"] = real_read, real_may
+
+      fs_json.write = function() return false, "disk full" end
+      favs.toggle({ owner = { login = "o" }, name = "second" })
+      fs_json.write = real_write
+      -- Another Neovim saves in the meantime.
+      vim.fn.writefile({ '[{"owner":"o","name":"old"},{"owner":"o","name":"other"}]' }, favorites_path)
+      favs.toggle({ owner = { login = "o" }, name = "third" })
+      local names = vim.tbl_map(function(fav) return fav.name end, reload().list())
+      H.eq(table.concat(names, " "), "old other telescope.nvim second third", "every change is made up for, once")
+    end)
+    fs_json.read, fs_json.write = real_read, real_write
+    package.loaded["reposcope.utils.may_replace"] = real_may
+    if not stubbed then error(stub_err, 0) end
   end)
 
   config.get_favorites_path = original_get_path

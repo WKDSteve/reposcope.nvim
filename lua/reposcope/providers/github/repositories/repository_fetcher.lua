@@ -72,6 +72,10 @@ function M.fetch_repositories(query, on_success, on_failure, on_superseded)
       return
     end
 
+    -- The items are kept as they came: where they came from is ours to say, not the server's.
+    for _, repo in ipairs(parsed.items) do
+      if type(repo) == "table" then repo.reposcope_source = nil end
+    end
     repo_cache_set(parsed, true)
     notify("[reposcope] " .. #parsed.items .. " repositories received from GitHub.", 2)
     vim.schedule(on_success)
