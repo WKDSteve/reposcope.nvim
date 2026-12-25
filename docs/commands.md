@@ -4,7 +4,7 @@ All functionality is exposed through a single `:Reposcope <subcommand> [args]`
 command, built via [`lib.nvim.bindings.usercmd.composer`](https://github.com/WKDSteve/lib.nvim).
 Run `:Reposcope` without arguments to print the list of available
 subcommands; tab-completion offers the subcommand names first, then
-per-subcommand arguments (prompt fields, directories, ...).
+per-subcommand arguments (prompt fields, filter words, actions).
 
 Launch Reposcope UI:
 
@@ -38,13 +38,14 @@ end, { desc = "Open Reposcope" })
 
 | Key           | Mode | Action                                |
 | ------------- | ---- | ------------------------------------- |
-| `<Esc>`       | any  | Close Reposcope UI                    |
+| `<Esc>`       | n    | Close Reposcope UI (in i/t/v: back to normal mode) |
+| `<CR>`        | i    | Run the search                        |
 | `<Up>/<Down>` | n/i  | Navigate repository list              |
 | `<C-v>`       | n/i  | View README in floating window        |
 | `<C-b>`       | n/i  | Open README in editable hidden buffer |
 | `<C-c>`       | n/i  | Clone selected repository             |
-| `<Tab>`       | i    | Cycle to next prompt field            |
-| `<S-Tab>`     | i    | Cycle to previous prompt field        |
+| `<Tab>`, `<C-l>`, `<C-w>` | n/i | Cycle to next prompt field |
+| `<S-Tab>`, `<C-h>` | n/i | Cycle to previous prompt field   |
 | `<C-u>`/`<C-d>` | n/i | Scroll the README preview, staying in the prompt |
 | `<C-p>`       | n/i  | Draw the README's image over the preview (needs images.nvim) |
 | `<C-f>`       | n/i  | Toggle favorite for the selected repository |
@@ -132,9 +133,12 @@ Updates the active prompt fields dynamically. It closes and reopens the Reposcop
 Example:
 
 ```vim
-:Reposcope prompt keywords topic         "prompt without prefix field
-:Reposcope prompt prefix topic stars     "prompt with prefix, topic and stars field
-:Reposcope prompt                        "resets to default
+" prompt without the prefix field
+:Reposcope prompt keywords topic
+" prompt with prefix, topic and stars field
+:Reposcope prompt prefix topic stars
+" keywords, owner, language (without the prefix field)
+:Reposcope prompt
 ```
 
 ---
@@ -159,9 +163,12 @@ leading token of every entry.
 Examples:
 
 ```vim
-:Reposcope filter typescript bun "matches any repository with strings
-:Reposcope filter openai         "filter by organization or description
-:Reposcope filter                "clears filter and restores all results
+" matches the whole text `typescript bun`, as one substring
+:Reposcope filter typescript bun
+" filter by owner or description
+:Reposcope filter openai
+" clears the filter and restores all results
+:Reposcope filter
 ```
 
 ---
@@ -174,7 +181,7 @@ The behavior is identical to `:Reposcope filter`, but interactively.
 Examples:
 
 ```vim
-:Reposcope filter-prompt    "opens floating input to enter 'react', 'api', etc.
+:Reposcope filter-prompt
 ```
 
 > Press `<Enter>` to confirm and filter; leave input empty to cancel.
@@ -215,9 +222,12 @@ session is worth keeping.
 Examples:
 
 ```vim
-:Reposcope session save     "remember the current search, filter and sort
-:Reposcope session restore  "bring back the last saved search
-:Reposcope session clear    "delete the saved session
+" remember the current search, filter and sort
+:Reposcope session save
+" bring back the last saved search
+:Reposcope session restore
+" delete the saved session
+:Reposcope session clear
 ```
 
 ---
@@ -230,7 +240,8 @@ keymap (default `<C-f>`) — there's no separate "add favorite" command.
 Toggling snapshots the repository's metadata (owner, name, description,
 URL, stars) *and* its README content if already cached, so the favorite is
 self-contained: viewing it later needs no live re-fetch. Persisted as a
-single JSON file under the plugin's cache directory; survives restarts.
+single JSON file under `stdpath("data")`; survives restarts and an emptied
+cache.
 
 > If you have any favorites saved, `:Reposcope start` shows them
 > immediately (list populated, first entry's preview pre-warmed from its
@@ -242,8 +253,10 @@ single JSON file under the plugin's cache directory; survives restarts.
 Examples:
 
 ```vim
-:Reposcope favorites        "same as 'favorites list'
-:Reposcope favorites clear  "remove all favorites
+" same as `favorites list`
+:Reposcope favorites
+" remove all favorites
+:Reposcope favorites clear
 ```
 
 ---
@@ -260,6 +273,8 @@ the plugin's cache directory.
 Examples:
 
 ```vim
-:Reposcope queries        "same as 'queries list'
-:Reposcope queries clear  "reset the recorded query stats
+" same as `queries list`
+:Reposcope queries
+" reset the recorded query stats
+:Reposcope queries clear
 ```

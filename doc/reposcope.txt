@@ -4,8 +4,8 @@
 ==============================================================================
 INTRODUCTION                                                       *:Reposcope
 
-reposcope.nvim is a modular Neovim plugin for browsing and managing GitHub
-repositories directly from within the editor. It provides a dynamic UI
+reposcope.nvim is a modular Neovim plugin for searching and cloning GitHub,
+GitLab and Codeberg repositories from within the editor. It provides a UI
 (prompt, list, preview), README caching, and cloning functionality.
 
 Written in Lua and designed for clean architecture and maximum extensibility.
@@ -89,17 +89,14 @@ AUTHENTICATION                                                *reposcope-auth*
 reposcope.nvim works out of the box — no authentication is required for
 basic usage.
 
-However, if you use `gh` as your request tool, you MUST provide a valid
-GitHub token:
+With the `gh` request tool (the default when `gh` is installed), a configured
+token is handed to `gh`:
 
   >bash
     export GITHUB_TOKEN=ghp_your_token_here
 
-⚠️  `gh auth login` is NOT sufficient — child processes spawned via `uv.spawn()`
-   (used internally by Reposcope) do not inherit the GitHub CLI session.
-
-Instead, define `GITHUB_TOKEN` as an environment variable
-before launching Neovim.
+Without one, `gh` runs with Neovim's environment and uses whatever login it
+finds there, such as one from `gh auth login`.
 
 ==============================================================================
 RECOMMENDED SETUP                                       *reposcope-auth-setup*
@@ -118,9 +115,8 @@ To ensure the token is always available to Reposcope:
     ...
   })
 
-• You may still use `curl` or `wget` as request tools without authentication,
-  but this will apply GitHub's stricter anonymous
-  rate limits (typically 60 requests/hour).
+• `curl` and `wget` use only the configured token. Without one, GitHub's
+  stricter anonymous rate limits apply (typically 60 requests/hour).
 
 ==============================================================================
 OWN INSTANCES                                        *reposcope-own-instances*
@@ -166,13 +162,14 @@ Inside the Reposcope UI:
 
 | Key         | Action                                      |
 |-------------|---------------------------------------------|
-| `<Esc>`     | Close the entire UI                         |
+| `<Esc>`     | Close the UI (normal mode; otherwise leaves the mode) |
+| `<Up>`, `<Down>` | Move through the repository list       |
 | `<C-v>`     | View the README in a floating viewer        |
 | `<C-b>`     | Open README in an editable buffer           |
 | `<C-c>`     | Clone the selected repository               |
-| `<Tab>`     | Next prompt field (in insert mode)          |
-| `<S-Tab>`   | Previous prompt field (in insert mode)      |
-| `<CR>`      | Trigger search                              |
+| `<Tab>`, `<C-l>`, `<C-w>` | Next prompt field              |
+| `<S-Tab>`, `<C-h>` | Previous prompt field                 |
+| `<CR>`      | Trigger search (insert mode)                |
 | `<C-u>`     | Scroll the README preview up (stays in the prompt)   |
 | `<C-d>`     | Scroll the README preview down (stays in the prompt) |
 | `<C-p>`     | Draw the README's image over the preview (images.nvim) |
@@ -214,11 +211,11 @@ search UI. The following subcommands are available:
 | `:Reposcope providers`        | Lists providers and marks the active one     |
 | `:Reposcope session ...`      | Save, restore, or clear the search session   |
 | `:Reposcope favorites ...`    | Lists favorited repositories, or clears them |
-| `:Reposcope queries ...`      | Prints top-10 frequent queries, or clears stats |
+| `:Reposcope queries ...`      | Shows top-10 frequent queries, or clears them |
 | `:Reposcope skipped-readmes`  | Prints number of debounced README fetches    |
 | `:Reposcope stats`            | Displays request statistics (metrics)        |
 | `:Reposcope messages [clear]` | Message history in a buffer / forget it      |
-| `:Reposcope toggle-dev`       | Toggles developer mode (logging, mocking)    |
+| `:Reposcope toggle-dev`       | Toggles developer mode (debug logging)       |
 | `:Reposcope print-dev`        | Prints current developer mode status         |
 
 Running `:Reposcope` with no subcommand prints this list inside Neovim.
@@ -246,7 +243,7 @@ To reset to the default prompt layout.
                                                             *:Reposcope-sort*
 :Reposcope sort
 
-Opens an interactive menu (via `vim.ui.select`) to choose a sort mode
+Opens an interactive menu (ui.nvim's `ui.kit`) to choose a sort mode
 (e.g. `"name"`, `"owner"`, `"stars"`, or `"relevance"`).
 
 A new search (another query, or another provider) resets the sort mode and
@@ -351,7 +348,7 @@ snapshot) instead of starting from an empty prompt.
 :Reposcope queries list|clear
 
 Every real search (pressing `<CR>` in the prompt) increments a persisted
-run-count for the exact query that was built. `queries list` prints the
+run-count for the exact query that was built. `queries list` shows the
 top 10, most-frequent first; `queries clear` resets the counts. Recorded
 automatically — no opt-in needed, since it never leaves the plugin's cache
 directory.
@@ -369,10 +366,9 @@ README caching is handled on two levels:
 - RAM cache (fast)
 - File cache (`stdpath("cache")/reposcope/data/readmes/`)
 
-Caches are automatically used and updated. File cache survives restarts.
-On `setup()`, every file-cached README is preloaded into the RAM cache, so a
-fresh session doesn't pay a disk read on the first visit to an
-already-cached repository.
+Caches are automatically used and updated. The file cache survives restarts
+and is read back on the first visit to a repository; `setup()` does not
+pre-load it.
 
 Each cached README also records the repository's `updated_at`
 (GitHub/Codeberg) or `last_activity_at` (GitLab) at cache time. If that
@@ -392,8 +388,8 @@ Repositories can be cloned using:
 
 - `git` (default)
 - `gh`
-- `wget`
-- `curl`
+- `wget` (downloads a `.zip` archive only)
+- `curl` (downloads a `.zip` archive only)
 
 Cloning requires a valid `clone.std_dir` and tool configuration.
 
@@ -405,7 +401,7 @@ https://github.com/WKDSteve/gitsuite.nvim.
 TROUBLESHOOTING                                    *reposcope-troubleshooting*
 
 - If nothing shows in preview: check for missing README or invalid API token
-- If `gh` requests silently fail: ensure `GITHUB_TOKEN` is set
+- If `gh` requests fail: set `github_token`, or log in with `gh auth login`
 - For logs/metrics: enable `metrics = true` and inspect
   `stdpath("cache")/reposcope/logs/request_log.json` — one entry per
   `uuid:type`, each carrying `query`, `source`, `context`, and (where
@@ -430,23 +426,17 @@ To run the health check:
 
 This will perform the following diagnostics:
 
-• Check if all core modules are loadable
-• Verify configured request tool (gh, curl, wget)
-• Test if the selected request binary is available in $PATH
-• Detect presence of the GitHub token (GITHUB_TOKEN)
+• Check that lib.nvim, ui.nvim and the core modules load
+• Report which of gh, curl and wget are in $PATH, and the configured one
+• Check `log_max` and `readme_precache_count`
+• Detect the `GITHUB_TOKEN` environment variable
+• Report every provider with a `base_url` and whether its token is sent there
+• Report rejected `prompt_fields` entries
 • Report whether images.nvim is installed, whether its remote images are
   enabled, and the effective download cap (the `<C-p>` image preview)
+• Report nvim-treesitter and the registered `:Reposcope` subcommands
 
-Example output:
-
-> 
-  ## Reposcope: plugin healthcheck
-  OK   Core modules loaded
-  OK   curl is installed
-  WARN No GitHub token set (you may hit rate limits)
-
-If you see any errors, consult |reposcope-auth| or |reposcope.setup|
-for correction.
+If you see any errors, consult |reposcope-auth| or |reposcope-config|.
 
 ==============================================================================
 SEE ALSO                                                       *reposcope-links*

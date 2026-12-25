@@ -26,8 +26,8 @@ preview window → `<C-c>` to clone. Each step feeds the next without leaving
 the floating UI:
 
 - Prompt fields (`keywords`, `owner`, `language`, `topic`, `stars`, `prefix`)
-  build a real provider query string (`providers/*/query_builder.lua`), not
-  a free-text box — so narrowing a search means editing one field
+  build the provider query string (`providers/*/query_builder.lua`: scoped
+  qualifiers on GitHub, one joined search text on GitLab/Codeberg) — so narrowing a search means editing one field
   (`<Tab>`/`<S-Tab>` to cycle) and re-running, not retyping everything.
 - Moving the list selection (`<Up>`/`<Down>`) fetches that repository's
   README into the preview window automatically, through the RAM/file cache
@@ -143,32 +143,28 @@ Consequences worth knowing before assuming continuity across a switch:
   (`data.provider`); restoring it switches `config.options.provider` back
   to whatever was active at save time — so `session restore` can silently
   flip your active provider if you've since changed it.
-- README/favorite caches are keyed by `owner/repo_name` only, not by
-  provider — a GitHub and a Codeberg repo that happen to share
-  `owner/repo_name` would collide in the cache. Unlikely in practice, but
-  not impossible if you mirror repos across providers under the same path.
+- The README cache is keyed by provider (and its host) plus
+  `owner/repo_name`; favorites are keyed by `owner/repo_name` only, so a
+  GitHub and a Codeberg repo that share that name count as one favorite.
 - `:Reposcope providers` is the cheap way to confirm which provider is
   actually active before trusting that a search or clone went where you
   expected — useful right after a `session restore` for exactly the reason
   above.
 
-## Token setup affects which clone tool is safe to use, not just rate limits
+## Token setup affects rate limits and the `gh` backend
 
 Per [`docs/authentication.md`](authentication.md), reposcope works
-unauthenticated by default (`curl`/`wget`-based requests, no clone tool
-requiring auth) but at GitHub's lower anonymous rate limit. Two details
-that matter once you reach for `gh` as the clone/request tool specifically:
+without a token through `curl`/`wget`, at GitHub's lower anonymous rate
+limit. Two details matter beyond that:
 
-- A `gh auth login` session is **not** visible to reposcope's child
-  processes — `gh`-based requests silently fail without an explicit
-  `github_token` passed into `setup()` (or `GITHUB_TOKEN` in the
-  environment, forwarded explicitly, since Neovim doesn't always inherit
-  shell env vars depending on how it was launched).
+- `gh` requests get a configured `github_token` as `GITHUB_TOKEN`; without
+  one, `gh` uses the login it finds itself (`gh auth login`). Neovim does not
+  always inherit shell variables, depending on how it was launched.
 - `gitlab_token`/`codeberg_token` are the equivalent knobs for the other
   two providers — set the one matching whichever `provider` you actually
   use, not all three.
 
-If searches or clones start failing after a provider switch, the token for
+If searches start failing after a provider switch, the token for
 the *newly active* provider — not the one you were using before — is the
 first thing worth checking.
 

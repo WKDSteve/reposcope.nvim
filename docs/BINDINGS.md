@@ -124,7 +124,7 @@ available for subcommand names and, where noted, their arguments.
 | `providers`         | –                      | List available providers and mark the active one                      |
 | `session`           | `save`\|`restore`\|`clear` | Save, restore, or clear the persisted search session (provider, prompt input, query, filter, sort) |
 | `favorites`         | `list`\|`clear`        | List favorited repositories in a popup, or clear all favorites        |
-| `queries`           | `list`\|`clear`        | Print your top-10 most-frequent search queries, or clear the stats    |
+| `queries`           | `list`\|`clear`        | Show your top-10 most-frequent search queries, or clear the stats     |
 | `stats`             | –                      | Display collected request stats and metrics                           |
 | `skipped-readmes`   | –                      | Print the number of debounced (skipped) README fetches                |
 | `messages`          | `clear`                | Show reposcope's message history in a buffer (yankable); `clear` forgets it |
@@ -134,12 +134,13 @@ available for subcommand names and, where noted, their arguments.
 `favorites`/`queries` are backed by
 [`state/favorites_state.lua`](../lua/reposcope/state/favorites_state.lua) and
 [`state/query_stats.lua`](../lua/reposcope/state/query_stats.lua) — both
-single-JSON-file persistence under the plugin's cache directory, following
-the same conventions as `state/session_state.lua`. A favorite snapshots the
+single-JSON-file persistence following the same conventions as
+`state/session_state.lua`; favorites live under `stdpath("data")`, query stats
+under the plugin's cache directory. A favorite snapshots the
 repository's metadata plus its README content (if already cached) at the
 moment it's toggled, so viewing it later needs no live re-fetch. Query stats
 are recorded automatically on every real search (`prompt_input.on_enter`) —
-no opt-in needed, since it's local-only and never leaves the cache directory.
+no opt-in needed, since it's local-only.
 
 ---
 
@@ -161,5 +162,5 @@ group `reposcope_prompt_autocmds` (cleared/recreated on setup, removed on `clean
 
 | Event(s)                                                    | Action                                                             |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `TextChangedI`                                                | Reads line 2 of the active prompt buffer, stores it as that field's text |
+| `TextChangedI`, `TextChangedP`, `TextChanged`                 | Reads line 2 of the active prompt buffer, stores it as that field's text |
 | `CursorMoved`, `CursorMovedI`, `InsertEnter`, `InsertLeave`   | Locks the cursor to line 2 of the current prompt buffer                  |

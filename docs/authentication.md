@@ -2,15 +2,15 @@
 
 `reposcope.nvim` works out of the box — **no authentication is required** for basic usage.
 
-However, if you want to use the `gh` CLI as your request backend, you **must** set a valid `GITHUB_TOKEN` manually:
+With the `gh` request backend (the default when `gh` is installed), a token configured here is handed to `gh` as `GITHUB_TOKEN`:
 
 ```sh
 export GITHUB_TOKEN=ghp_your_token_here
 ```
 
-**Important:** Logged-in `gh` sessions (via `gh auth login`) are **not** accessible to child processes started via `uv.spawn()` inside Neovim. Without an explicit `GITHUB_TOKEN`, `gh`-based requests will silently fail.
+Without a configured token, `gh` runs with Neovim's environment and uses whatever login it finds there, such as one from `gh auth login`.
 
-As an alternative, you can use `curl` or `wget` without authentication — but you’ll have lower API rate limits.
+`curl` and `wget` use only the configured token; without one you get the lower anonymous rate limits.
 
 ---
 

@@ -41,7 +41,7 @@ read more. How to use the commands is in [commands.md](commands.md).
 
 | Term | Meaning here | More |
 | --- | --- | --- |
-| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
+| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
 | **ui.nvim** | Its kit (`ui.kit`) draws the filter prompt, the sort menu, the favorites list and the keymap cheatsheet. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **testing.nvim** | Test runner of this family; runs the specs headless. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |
 | **hover.nvim** | Optional. With it, `owner/repo` under the cursor previews the cached README of that repository. | [hover.md](hover.md) |

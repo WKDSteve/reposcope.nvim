@@ -19,8 +19,8 @@
 ```lua
 use {
   "WKDSteve/reposcope.nvim",
-  name = "reposcope",
-  dependencies = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
+  as = "reposcope",
+  requires = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   event = "VeryLazy",
   config = function()
     require("reposcope.init").setup({})

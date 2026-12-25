@@ -11,7 +11,7 @@ Open the picker:
 Type into a prompt field, `<CR>` to search, `<Up>`/`<Down>` through the results
 — the README of the selected repository renders in the preview as you move —
 and `<C-c>` to clone the one you want. `<Tab>` cycles prompt fields, `<C-f>`
-favorites a repository, `?` lists every key, `<Esc>` closes.
+favorites a repository. In normal mode `?` lists every key and `<Esc>` closes.
 
 Then, later, for the clones you already have — a git-status dashboard
 across the whole folder, push/pull/fetch per row or per marked set — see

@@ -59,9 +59,9 @@ typed as `ConfigOptions` in
 | --- | --- | --- | --- |
 | `prompt_fields` | `string[]` | `{ "prefix", "keywords", "owner", "language" }` | Which input fields appear in the prompt UI. Choose from `prefix`, `keywords`, `owner`, `language`, `topic`, `stars` |
 | `provider` | `string` | `"github"` | Active backend: `"github"`, `"gitlab"`, or `"codeberg"` |
-| `request_tool` | `string` | `"gh"` | CLI tool to fetch data: `"gh"`, `"curl"`, `"wget"` (`"gh"` only supports `provider = "github"`, others fall back to `curl`). Note `"gh"` needs an explicit token — see [authentication.md](authentication.md) |
+| `request_tool` | `string` | `"gh"` | CLI tool to fetch data: `"gh"`, `"curl"`, `"wget"` (`"gh"` only supports `provider = "github"`, others fall back to `curl`). `"gh"` uses the configured token, else its own login — see [authentication.md](authentication.md) |
 | `preferred_requesters` | `string[]` | `{ "gh", "curl", "wget" }` | Fallback order tried when `request_tool` is unavailable |
-| `github_token` | `string` | `$GITHUB_TOKEN` or `""` | GitHub personal access token; raises the API rate limit and is required for the `gh` backend |
+| `github_token` | `string` | `$GITHUB_TOKEN` or `""` | GitHub personal access token; raises the API rate limit; also handed to the `gh` backend |
 | `gitlab_token` | `string` | `$GITLAB_TOKEN` or `""` | GitLab personal access token, used when `provider = "gitlab"` |
 | `codeberg_token` | `string` | `$CODEBERG_TOKEN` or `""` | Codeberg personal access token, used when `provider = "codeberg"` |
 | `providers.<name>.base_url` | `string` | `""` | Per provider (`github`, `gitlab`, `codeberg`): another host for search, README, clone archive and browser page; `""` keeps the public one. The environment variable `REPOSCOPE_<NAME>_BASE_URL` (e.g. `REPOSCOPE_GITLAB_BASE_URL`) does the same when the option is empty. See [Own instances](#own-instances) |

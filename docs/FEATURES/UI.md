@@ -43,8 +43,8 @@ refreshes the same search and applies the filter and sort mode again.
 ## Viewer/editor for README content
 
 `<C-v>` opens the currently previewed README fullscreen for reading (or in
-the system browser if the content looks like HTML); `<C-b>` instead drops
-it into a hidden, named scratch buffer for scripting/exporting.
+the system browser if the content looks like HTML); `<C-b>` instead puts
+it into a listed, named buffer without a window, for scripting/exporting.
 
 - **Module:** `ui/actions/readme_viewer.lua` (`M.open_viewer`),
   `ui/actions/readme_editor.lua` (`M.open_editor`)
@@ -123,12 +123,11 @@ search.
 - **Health:** `:checkhealth reposcope` reports whether images.nvim is present,
   whether remote images are on, and the effective download cap
 
-## List/preview highlight colors sourced from the active colortheme
+## List/preview highlight colors from the plugin's color table
 
-List selection/text colors and preview highlighting read from the active
-colortheme instead of fixed hex values, so a colorscheme switch via
-`ui.config.update_theme()` is reflected without any Reposcope-specific
-configuration.
+The window colors come from the plugin's own color table (dark by default),
+not from `:colorscheme`. `require("reposcope.ui.config").update_theme("light")`
+switches to the light table.
 
 - **Module:** `ui/config.lua` (`colortheme`, `update_theme`),
   `ui/list/list_config.lua`, `ui/preview/preview_config.lua`,
