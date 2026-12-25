@@ -416,6 +416,30 @@ return function(H)
     H.contains(text, "Navigate list up", "for every active action")
   end)
 
+  -- what the help says about <C-w>: in the prompt fields the prompt keymaps win over the ones that close the UI
+  local options = require("reposcope.config").options
+  local focus_next = options.prompt_keymaps.focus_next
+  for _, case in ipairs({
+    { keys = { "<C-w>", "<Tab>" }, elsewhere = true, what = "focus_next has <C-w>" },
+    { keys = { "<c-W>" }, elsewhere = true, what = "focus_next has <C-w>, spelled another way" },
+    { keys = { "<Tab>" }, elsewhere = false, what = "focus_next has other keys" },
+  }) do
+    options.prompt_keymaps.focus_next = case.keys
+    with_view({}, "reposcope.ui.actions.help_view", function(view, shown)
+      view.show()
+      local line
+      for _, l in ipairs(shown[1].lines) do
+        if l:find("<C-w>", 1, true) and l:find("Close Reposcope", 1, true) then line = l end
+      end
+      H.eq(
+        line and line:find("from the list, the preview and the background", 1, true) ~= nil,
+        case.elsewhere,
+        "the help on closing with <C-w>, " .. case.what
+      )
+    end)
+  end
+  options.prompt_keymaps.focus_next = focus_next
+
   -- filter_prompt
   with_view(
     {
