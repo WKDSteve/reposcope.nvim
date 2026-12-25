@@ -173,6 +173,20 @@ return function(H)
   end)
 
   ---------------------------------------------------------------------------
+  -- hover.nvim: without it `reposcope.hover` registers nothing, silently
+  ---------------------------------------------------------------------------
+  with_health(
+    {
+      available = { curl = true },
+      request_tool = "curl",
+      token = true,
+      images = false,
+      missing = { ["hover.registry"] = true },
+    },
+    function(report) H.ok(entry(report, "info", "hover.nvim not installed"), "a missing hover.nvim is information") end
+  )
+
+  ---------------------------------------------------------------------------
   -- One tool missing is not a problem; all three missing is
   ---------------------------------------------------------------------------
   with_health({ available = { curl = true }, request_tool = "curl", token = true, images = false }, function(report)
