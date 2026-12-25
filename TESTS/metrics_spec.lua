@@ -197,8 +197,50 @@ return function(H)
       )
       H.eq(vim.fn.filereadable(backup_path), 1, "the corrupt original is preserved alongside the fresh log")
       H.contains(H.read(backup_path), "{not json", "holding the original, unrecoverable-otherwise bytes")
+
+      -- A second, different broken version must not be dropped because a backup is there already.
+      vim.fn.writefile({ "{second" }, log_path)
+      metrics.increase_success("after-second", "q", "curl", "ctx", 1, 200)
+      vim.wait(500, function() return H.read(log_path):find("after-second", 1, true) ~= nil end)
+      H.contains(H.read(backup_path), "{not json", "the first broken version stays")
+      H.eq(vim.fn.filereadable(backup_path .. ".2"), 1, "the second one gets its own file")
+      H.contains(H.read(backup_path .. ".2"), "{second", "holding its bytes")
+      H.contains(table.concat(notes, "\n"), backup_path .. ".2", "and the notice names that file")
     end)
     vim.fn.delete(backup_path)
+    vim.fn.delete(backup_path .. ".2")
+
+    -- No copy, no write: the broken log stays, and only the first request says so.
+    local helper = "reposcope.utils.may_replace"
+    local real_may = package.loaded[helper]
+    package.loaded[helper] = function() return false, nil, "EBUSY" end
+    vim.fn.writefile({ "{stays" }, log_path)
+    local refused, refused_err = pcall(with_metrics, {}, function(metrics, notes)
+      metrics.increase_success("refused-1", "q", "curl", "ctx", 1, 200)
+      metrics.increase_success("refused-2", "q", "curl", "ctx", 1, 200)
+      vim.wait(500, function() return #notes > 0 end)
+      vim.wait(50)
+      H.contains(H.read(log_path), "{stays", "a log that could not be copied is not replaced")
+      H.eq(#notes, 1, "said once, not per request")
+      H.contains(notes[1] or "", "EBUSY", "with the reason")
+    end)
+    package.loaded[helper] = real_may
+    vim.fn.delete(log_path)
+    if not refused then error(refused_err, 0) end
+
+    -- A log that cannot be read for a moment is no empty log.
+    local real_read = fs_json.read
+    fs_json.read = function() return nil, "read failed: EBUSY" end
+    vim.fn.writefile({ '{"kept:api_success":{"type":"api_success"}}' }, log_path)
+    local unread, unread_err = pcall(with_metrics, {}, function(metrics, notes)
+      metrics.increase_success("unread", "q", "curl", "ctx", 1, 200)
+      vim.wait(500, function() return #notes > 0 end)
+      H.contains(H.read(log_path), "kept:api_success", "the entries of an unreadable log are not replaced")
+      H.contains(notes[1] or "", "EBUSY", "and the reason is reported")
+    end)
+    fs_json.read = real_read
+    vim.fn.delete(log_path)
+    if not unread then error(unread_err, 0) end
 
     -------------------------------------------------------------------------
     -- Totals read back from the log

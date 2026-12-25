@@ -11,8 +11,6 @@ local fs_stat = vim.uv.fs_stat
 -- lib.nvim
 local is_readable_file = require("lib.nvim.fs.is_readable_file")
 local fs_json = require("lib.nvim.fs.json")
-local read_file = require("lib.nvim.fs.read")
-local write_to_file = require("lib.nvim.fs.write.to_file")
 -- Project Imports
 local notify = require("reposcope.utils.debug").notify
 local config = require("reposcope.config")
@@ -80,6 +78,59 @@ function M.get_total_requests()
   }
 end
 
+---@private
+---@internal
+---@param raw string
+---@return boolean
+local function is_table(raw)
+  local decoded = require("lib.nvim.json").decode((raw:gsub("^\239\187\191", "")))
+  return type(decoded) == "table"
+end
+
+---The last reason a log file was left alone, so that not every request repeats it.
+---@type table<string, string>
+local _refused = {}
+
+---@private
+---@internal
+---The entries of the log file, which the caller rewrites as a whole. A file that does not decode is copied beside
+---itself first (`utils.may_replace`: `.corrupt`, `.corrupt.2`, …), each broken version once.
+---@param log_path string
+---@return table|nil logs nil when the file must stay as it is: not readable, or broken and not copied
+local function read_logs(log_path)
+  local decoded, read_err = fs_json.read(log_path)
+  if type(decoded) == "table" then
+    _refused[log_path] = nil
+    return decoded
+  end
+
+  local safe, backup, why = require("reposcope.utils.may_replace")(log_path, is_table)
+  if safe and not backup then
+    -- nothing to lose only when there is nothing: a file that could not be read above but can be now has entries
+    local stat = fs_stat(log_path)
+    if stat and stat.size > 0 then
+      safe, why = false, tostring(read_err)
+    end
+  end
+  if not safe then
+    why = tostring(why)
+    if _refused[log_path] ~= why then
+      _refused[log_path] = why
+      notify(("[reposcope] Request not logged, '%s' stays as it is: %s"):format(log_path, why), vim.log.levels.ERROR)
+    end
+    return nil
+  end
+
+  _refused[log_path] = nil
+  if backup then
+    notify(
+      ("[reposcope] '%s' is not valid JSON (%s); original kept at '%s'"):format(log_path, tostring(read_err), backup),
+      vim.log.levels.ERROR
+    )
+  end
+  return {}
+end
+
 ---Changes of the log files, in the order they came.
 ---@type (fun())[]
 local _queue = {}
@@ -131,47 +182,8 @@ local function log_request(uuid, data)
   end
 
   _queue[#_queue + 1] = function()
-    local logs = {}
-
-    -- Read existing log file if available
-    if is_readable_file(log_path) then
-      local decoded_logs, read_err = fs_json.read(log_path)
-      if type(decoded_logs) == "table" then
-        logs = decoded_logs
-      else
-        -- decoded_logs is nil here for two very different reasons: the file
-        -- is empty (nothing lost, nothing to say) or it exists with content
-        -- that failed to decode (genuinely corrupt). This function is a
-        -- load-modify-save cycle -- fs_json.write() below unconditionally
-        -- rewrites the whole file -- so collapsing both onto the same
-        -- "start fresh" path would mean the very next request silently
-        -- replaces a corrupt request_log.json with a single-entry log, with
-        -- no trace the earlier entries ever existed. Back up the original
-        -- bytes once before falling back to an empty log (ERR-11; same
-        -- idiom as cmdlog.nvim's store.lua/favorites.lua).
-        local raw_content = read_file(log_path)
-        if raw_content and raw_content ~= "" then
-          local backup_path = log_path .. ".corrupt"
-          local backup_note
-          if is_readable_file(backup_path) then
-            backup_note = "original already kept at '" .. backup_path .. "'"
-          else
-            local backed_up, backup_err = write_to_file(backup_path, raw_content)
-            -- The notice must not claim a backup exists when the write
-            -- itself failed (e.g. a full disk or a read-only mount).
-            backup_note = backed_up and ("original kept at '" .. backup_path .. "'")
-              or ("failed to back up original: " .. tostring(backup_err))
-          end
-          notify(
-            ("[reposcope] '%s' is not valid JSON (%s); %s"):format(log_path, tostring(read_err), backup_note),
-            vim.log.levels.ERROR
-          )
-        end
-      end
-    end
-
-    -- Ensure logs is always a table
-    if type(logs) ~= "table" then logs = {} end
+    local logs = read_logs(log_path)
+    if not logs then return end
 
     -- Add new log entry
     local log_key = uuid .. ":" .. (data.type or "unknown")
