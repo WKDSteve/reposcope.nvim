@@ -59,8 +59,9 @@ end
 ---@param headers? table<string, string>
 ---@param debug? boolean
 ---@param metrics_context? string
+---@param provider_name? string Whom the URL belongs to (default: the active provider)
 ---@return nil
-function M.request(method, url, callback, headers, debug, metrics_context)
+function M.request(method, url, callback, headers, debug, metrics_context, provider_name)
   if type(url) ~= "string" or url == "" then
     callback(nil, nil) -- Silent error to clear preview window
     return
@@ -68,7 +69,7 @@ function M.request(method, url, callback, headers, debug, metrics_context)
 
   -- An unusable `base_url` leaves the URL without a host: say why instead of asking anyone.
   if not url:match("^https?://") then
-    callback(nil, urls.problem(get_option("provider")) or "Not an http(s) URL")
+    callback(nil, urls.problem(provider_name or get_option("provider")) or "Not an http(s) URL")
     return
   end
 
@@ -78,7 +79,7 @@ function M.request(method, url, callback, headers, debug, metrics_context)
   local uuid = require("reposcope.utils.core").generate_uuid()
   local request_module
   local default_tool = get_option("request_tool")
-  local provider = get_option("provider")
+  local provider = provider_name or get_option("provider")
 
   -- `gh` is the GitHub CLI and cannot talk to non-GitHub hosts; fall back to curl
   if default_tool == "gh" and provider ~= "github" then

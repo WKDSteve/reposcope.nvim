@@ -21,11 +21,12 @@ local DEFAULT_ACCEPT = {
 ---@param callback fun(response: string|nil, error?: string|nil)
 ---@param headers? table
 ---@param context? string
+---@param provider? string Whom the URL belongs to (default: the active provider)
 ---@return nil
-function M.request(method, url, callback, headers, context)
+function M.request(method, url, callback, headers, context, provider)
   context = context or "general"
 
-  local provider = require("reposcope.config").get_option("provider")
+  provider = provider or require("reposcope.config").get_option("provider")
   local accept = DEFAULT_ACCEPT[provider] or "application/json"
   headers = vim.tbl_extend("force", { ["Accept"] = accept }, type(headers) == "table" and headers or {})
 
@@ -36,7 +37,7 @@ function M.request(method, url, callback, headers, context)
     end
 
     callback(response, nil)
-  end, headers, nil, context)
+  end, headers, nil, context, provider)
 end
 
 return M

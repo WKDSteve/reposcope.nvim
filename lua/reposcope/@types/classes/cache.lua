@@ -8,17 +8,17 @@
 --- Includes RAM- and file-based caching as well as inspection and clearing.
 ---@alias Readme table<string, string>
 ---@field readme_cache table<string, string> Readme RAM cache for fetched README contents (keyed by "owner/repo")
----@field get fun(owner: string, repo_name: string): string|nil Returns README content from cache (RAM or file)
----@field has fun(owner: string, repo_name: string): boolean, "ram"|"file"|nil Checks if README exists in cache
----@field set_ram fun(owner: string, repo_name: string, text: string): nil Stores README in RAM cache
----@field get_ram fun(owner: string, repo_name: string): string|nil Retrieves README from RAM cache
----@field set_file fun(owner: string, repo_name: string, text: string): boolean Saves README to file cache
----@field get_file fun(owner: string, repo_name: string): string|nil Loads README from file cache
+---@field get fun(owner: string, repo_name: string, scope?: string): string|nil Returns README content from cache (RAM or file)
+---@field has fun(owner: string, repo_name: string, scope?: string): boolean, "ram"|"file"|nil Checks if README exists in cache
+---@field set_ram fun(owner: string, repo_name: string, text: string, scope?: string): nil Stores README in RAM cache
+---@field get_ram fun(owner: string, repo_name: string, scope?: string): string|nil Retrieves README from RAM cache
+---@field set_file fun(owner: string, repo_name: string, text: string, scope?: string): boolean Saves README to file cache
+---@field get_file fun(owner: string, repo_name: string, scope?: string): string|nil Loads README from file cache
 ---@field clear fun(owner: string, repo_name: string, target?: "ram"|"file"|"both"): boolean Clears README cache (RAM/file)
 ---@field clear_all fun(): boolean Clears all README cache entries (RAM, file, and freshness metadata)
----@field get_cached_updated_at fun(owner: string, repo_name: string): string|nil Returns the repository `updated_at` recorded when its README was last cached
----@field set_updated_at fun(owner: string, repo_name: string, updated_at: string|nil): nil Records the repository `updated_at` a README was cached under
----@field has_fresh fun(owner: string, repo_name: string, updated_at: string|nil): boolean, "ram"|"file"|nil Like `has`, but also treats the cache as a miss if `updated_at` differs from the value recorded at cache time
+---@field get_cached_updated_at fun(owner: string, repo_name: string, scope?: string): string|nil Returns the repository `updated_at` recorded when its README was last cached
+---@field set_updated_at fun(owner: string, repo_name: string, updated_at: string|nil, scope?: string): nil Records the repository `updated_at` a README was cached under
+---@field has_fresh fun(owner: string, repo_name: string, updated_at: string|nil, scope?: string): boolean, "ram"|"file"|nil Like `has`, but also treats the cache as a miss if `updated_at` differs from the value recorded at cache time
 ---@field warm_ram_from_file_cache fun(): integer Preloads every file-cached README into the RAM cache; returns how many were loaded
 
 ---@class RepositoryOwner
@@ -35,6 +35,7 @@
 ---@field ["private"]? boolean Whether the repository is private (GitHub only; the other providers' normalizers do not carry it). Decides whether a raw README fetch is worth attempting — see the GitHub readme manager.
 ---@field stargazers_count? number
 ---@field prefer_api? boolean Force the API route for the README fetch (callers without a repository record, e.g. the hover source)
+---@field reposcope_source? RepoSource Which forge it came from; nil means the active provider
 ---@field updated_at? string ISO8601 timestamp of the repository's last update (GitHub: `updated_at`, GitLab: `last_activity_at`, Codeberg: `updated_at`); used to detect a stale cached README
 
 ---@class RepositoryResponse
@@ -43,6 +44,8 @@
 ---@field list string[] List of all repositories with most important informations
 
 ---@class FavoriteRepo A persisted snapshot of a favorited repository (metadata + README, if cached at toggle time)
+---@field provider? string Missing in entries saved by an earlier version
+---@field base_url? string Address of an own instance
 ---@field owner string
 ---@field name string
 ---@field description string

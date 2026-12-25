@@ -46,6 +46,8 @@ M.get_registered_providers = _registered_providers
 ---@return string
 function M.get_active_provider() return require("reposcope.config").get_option("provider") end
 
+local _source_provider, _show_saved_readme
+
 ---@private
 ---@internal
 ---Resolves the currently selected provider string from config
@@ -74,6 +76,34 @@ local function _resolve_provider()
 end
 
 ---@private
+---@internal
+---The entrypoint to ask about a repository of `src`; nil when its host is not configured (any more).
+---@param src RepoSource
+---@return ProviderEntrypoint|nil
+function _source_provider(src)
+  if require("reposcope.providers.source").reachable(src) then return providers[src.provider] end
+end
+
+---@private
+---@internal
+---A favorite whose host is not asked: the README that was saved with it, or the note that there is none.
+---@param repo Repository
+---@return nil
+function _show_saved_readme(repo)
+  local scope = require("reposcope.providers.source").cache_scope(repo)
+  local preview = require("reposcope.ui.preview.preview_manager")
+  local owner, name = repo.owner.login, repo.name
+  vim.schedule(function()
+    if require("reposcope.cache.readme_cache").has(owner, name, scope) then
+      return preview.update_preview(owner, name, scope)
+    end
+    preview.clear_preview()
+    local buf = ui_state.buffers.preview
+    if buf then preview.inject_content(buf, { "README from this repository couldn't be fetched." }, "text") end
+  end)
+end
+
+---@private
 ---Dispatches a throttled README fetch request with skipped-call tracking.
 ---@description
 --- This function wraps the README fetch in a debounced call with a 100ms delay.
@@ -87,7 +117,19 @@ end
 ---@diagnostic disable-next-line: redundant-parameter
 local _schedule_readme_fetch_with_counter, get_skipped = debounce_with_counter(function(uuid)
   if ui_state.is_closed() then return end_request(uuid) end
-  local provider = _resolve_provider()
+  local cache = require("reposcope.cache.repository_cache")
+  local repo = cache.get_selected and cache.get_selected(true)
+  local src = repo and repo.reposcope_source
+  if src and not _source_provider(src) then
+    end_request(uuid)
+    return _show_saved_readme(repo)
+  end
+  local provider
+  if src then
+    provider = _source_provider(src)
+  else
+    provider = _resolve_provider()
+  end
   if provider then provider.readme_manager.fetch_for_selected(uuid) end
 end, 100)
 M.get_skipped_fetches = get_skipped
@@ -113,7 +155,12 @@ end
 ---@param on_done? fun(ok: boolean): nil  Told how it ended (`false` when no provider could run it)
 ---@return nil
 function M.prefetch_readme(repo, on_done)
-  local provider = _resolve_provider()
+  local provider
+  if repo and repo.reposcope_source then
+    provider = _source_provider(repo.reposcope_source)
+  else
+    provider = _resolve_provider()
+  end
   if provider and provider.readme_manager.prefetch then
     provider.readme_manager.prefetch(repo, on_done)
   elseif on_done then
@@ -154,10 +201,18 @@ end
 --- names the repository, and that one is cloned whatever is selected by then.
 ---@return nil
 function M.start_clone()
-  local provider = _resolve_provider()
-  if not provider then return end
   local infos = get_clone_informations()
   if not infos then return end
+  local provider
+  if infos.provider then
+    provider = providers[infos.provider]
+    if not provider then
+      notify("[reposcope] Cannot clone: unknown provider '" .. tostring(infos.provider) .. "'", 4)
+    end
+  else
+    provider = _resolve_provider()
+  end
+  if not provider then return end
   local label = infos.label or infos.name
 
   local clone = get_config_option("clone")

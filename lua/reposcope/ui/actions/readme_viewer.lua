@@ -146,7 +146,8 @@ function M.open_viewer()
     return
   end
 
-  local content = readme_cache_get(repo.owner.login, repo.name)
+  local scope = require("reposcope.providers.source").cache_scope(repo)
+  local content = readme_cache_get(repo.owner.login, repo.name, scope)
   if not content then return end
 
   if _is_html_content(content) then

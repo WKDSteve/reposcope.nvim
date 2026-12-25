@@ -43,7 +43,19 @@ function M.get_clone_informations()
   local owner = type(repo.owner) == "table" and repo.owner.login
   local named = type(owner) == "string" and owner ~= "" and not owner:find("%c")
 
-  return { name = name, url = url, branch = branch, label = named and (owner .. "/" .. name) or name }
+  -- A favorite of another provider is cloned by that provider's cloner; one whose instance is not configured (any
+  -- more) by plain git from its URL, so that no login or archive address of another host is used.
+  local source = require("reposcope.providers.source")
+  local src = repo.reposcope_source
+
+  return {
+    name = name,
+    url = url,
+    branch = branch,
+    label = named and (owner .. "/" .. name) or name,
+    provider = src and src.provider or nil,
+    other_host = src ~= nil and not source.reachable(src) or nil,
+  }
 end
 
 return M

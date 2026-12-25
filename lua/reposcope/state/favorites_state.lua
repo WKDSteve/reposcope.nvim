@@ -7,6 +7,11 @@
 --- together, so a favorite is self-contained and doesn't need a live re-fetch
 --- to be useful later (e.g. as a start view).
 ---
+--- A favorite is identified by its provider (plus `base_url` for an own
+--- instance) and `owner/name`. Entries saved before that are assigned on read
+--- from their URL (`providers.source.of_favorite`); a save records it only when
+--- the URL proves it. Entries and fields this version does not know are kept.
+---
 --- Stored as a single JSON file under `stdpath("data")`, not the cache: the
 --- user made this list, emptying the cache must not take it. A file from the
 --- former place is moved over on first use. Follows the same conventions as `state.session_state` (`safe_mkdir` before
@@ -29,6 +34,7 @@ local readme_cache_get = require("reposcope.cache.readme_cache").get
 local is_readable_file = require("lib.nvim.fs.is_readable_file")
 local fs_read = require("lib.nvim.fs.read")
 local fs_json = require("lib.nvim.fs.json")
+local source = require("reposcope.providers.source")
 
 ---@type FavoriteRepo[]|nil
 local _cache = nil
@@ -128,6 +134,12 @@ end
 ---@return boolean success
 local function _save()
   local path = get_favorites_path()
+  for _, fav in ipairs(_cache or {}) do
+    local found = type(fav) == "table" and fav.provider == nil and source.from_url(fav.html_url) or nil
+    if found then
+      fav.provider, fav.base_url = found.provider, found.base_url
+    end
+  end
   local ok, err = fs_json.write(path, _cache or {})
   if not ok then
     notify("[reposcope] Failed to write favorites file: " .. tostring(err), 4)
@@ -139,14 +151,30 @@ local function _save()
   return true
 end
 
+---@private
+---@internal
+---@param fav table
+---@param owner string
+---@param name string
+---@param scope string
+---@return boolean
+local function _matches(fav, owner, name, scope)
+  return type(fav) == "table"
+    and fav.owner == owner
+    and fav.name == name
+    and source.scope(source.of_favorite(fav)) == scope
+end
+
 ---Checks whether a repository is favorited.
 ---@param owner string
 ---@param name string
+---@param src? RepoSource Where the repository lives (default: the active provider)
 ---@return boolean
-function M.is_favorite(owner, name)
+function M.is_favorite(owner, name, src)
   local favs = M.load()
+  local scope = source.scope(src or source.active())
   for i = 1, #favs do
-    if favs[i].owner == owner and favs[i].name == name then return true end
+    if _matches(favs[i], owner, name, scope) then return true end
   end
   return false
 end
@@ -159,12 +187,14 @@ end
 function M.toggle(repo)
   local owner = repo.owner and repo.owner.login
   local name = repo.name
+  local src = source.of(repo)
+  local scope = source.scope(src)
   -- What the user toggles is the state they see, not one another Neovim made of it meanwhile.
-  local adding = not M.is_favorite(owner, name)
+  local adding = not M.is_favorite(owner, name, src)
   local favs = _refresh()
 
   for i = #favs, 1, -1 do
-    if favs[i].owner == owner and favs[i].name == name then
+    if _matches(favs[i], owner, name, scope) then
       if adding then return true end
       table.remove(favs, i)
     end
@@ -175,13 +205,16 @@ function M.toggle(repo)
   end
 
   favs[#favs + 1] = {
+    -- A URL on an unknown host stays unassigned: written as "github" it would be asked there from then on.
+    provider = not src.unknown_host and src.provider or nil,
+    base_url = src.base_url,
     owner = owner,
     name = name,
     description = repo.description,
     html_url = repo.html_url,
     default_branch = repo.default_branch,
     stargazers_count = repo.stargazers_count,
-    readme = readme_cache_get(owner, name),
+    readme = readme_cache_get(owner, name, scope),
   }
   _save()
   return true

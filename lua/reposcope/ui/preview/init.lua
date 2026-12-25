@@ -40,7 +40,10 @@ function M.initialize()
   if ui_state.is_list_populated() then
     vim.defer_fn(function()
       local selected_repo = repo_cache_get_selected()
-      if selected_repo and selected_repo.name then update_preview(selected_repo.owner.login, selected_repo.name) end
+      if selected_repo and selected_repo.name then
+        local scope = require("reposcope.providers.source").cache_scope(selected_repo)
+        update_preview(selected_repo.owner.login, selected_repo.name, scope)
+      end
     end, 100)
   else
     inject_banner(buf)

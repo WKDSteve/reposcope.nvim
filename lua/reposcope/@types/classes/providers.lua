@@ -20,6 +20,8 @@
 ---@field url string The repository's clone/web URL
 ---@field branch? string The repository's default branch, when the provider reported one
 ---@field label? string How a message names it: `owner/name`
+---@field provider? string Whose cloner to use (default: the active provider)
+---@field other_host? boolean Its instance is not the configured one: clone with git from the URL
 
 ---@class CloneManagerModule
 ---@field clone fun(path: string, uuid: string, infos?: CloneInfo): nil Starts a clone operation for `infos`, or for the selected repository

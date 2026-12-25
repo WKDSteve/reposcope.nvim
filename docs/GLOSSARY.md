@@ -20,7 +20,7 @@ read more. How to use the commands is in [commands.md](commands.md).
 | **Stale README** | A cached README whose recorded repository timestamp differs from the current one. It is fetched again. | [configuration.md](configuration.md#readme-caching) |
 | **Pre-caching** | Fetching the READMEs of the top results in the background after a search (`readme_precache_count`). | [configuration.md](configuration.md#readme-caching) |
 | **Skipped README** | A fetch that was left out because the selection moved on before it started. `:Reposcope skipped-readmes` counts them. | [CACHE.md](FEATURES/CACHE.md#debounced-readme-fetches) |
-| **Favorite** | A repository marked with `<C-f>`, saved with its metadata and, if cached, its README. Saved favorites are the start view. | [commands.md](commands.md#reposcope-favorites-listclear) |
+| **Favorite** | A repository marked with `<C-f>`, saved with its provider, metadata and, if cached, its README. The same name on another provider is another favorite. Saved favorites are the start view. | [commands.md](commands.md#reposcope-favorites-listclear) |
 | **Query history** | A run count per exact search query; `:Reposcope queries` shows the ten most frequent. It stays on your machine. | [commands.md](commands.md#reposcope-queries-listclear) |
 | **Session** | Provider, prompt input, last query, filter and sort mode, saved only when you run `:Reposcope session save`. | [commands.md](commands.md#reposcope-session-saverestoreclear) |
 | **Clone type** | The tool that fetches a repository (`clone.type`): `git` (default) and `gh` clone it, `curl` and `wget` only download a `.zip` archive. | [PROVIDERS.md](FEATURES/PROVIDERS.md#clone-repo-with-tool-of-choice-git-gh-curl-wget) |

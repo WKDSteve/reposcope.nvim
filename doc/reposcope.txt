@@ -331,6 +331,15 @@ cached, so the favorite is self-contained: viewing it later needs no live
 re-fetch. Stored as a single JSON file under `stdpath("data")`; survives
 Neovim restarts and an emptied cache.
 
+A favorite belongs to one provider (and, for an own instance, one
+`base_url`): the same `owner/name` elsewhere is another favorite. Preview and
+clone ask the favorite's provider, whichever is active; the list names it
+behind each entry. A favorite of an instance that is not configured shows its
+saved README without a request and is cloned with plain `git` from its URL.
+Entries saved by an earlier version are assigned from their URL; one without a
+URL counts as GitHub, one on an unknown host is not asked anywhere until its
+`base_url` is configured. Saving keeps every entry and field.
+
 - `favorites` / `favorites list` — opens the popup (`q`/`<Esc>` to close).
 - `favorites clear`              — removes all favorites.
 

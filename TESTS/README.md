@@ -103,6 +103,7 @@ each file in its own nvim (`isolated = "file"`).
 | `query_stats_spec.lua` | the persisted search-frequency counters and their stable ranking |
 | `favorites_state_spec.lua` | persisted favorites: load/toggle, and that a corrupt favorites.json is backed up rather than silently discarded |
 | `favorites_move_spec.lua` | favorites live under `stdpath("data")`: a file from the former place in the cache is moved once, never over a newer one |
+| `favorites_provider_spec.lua` | a favorite is one provider's (and address's) repository: old files are assigned from their URL and lose nothing, and preview and clone ask the favorite's provider |
 | `two_instances_spec.lua` | two Neovims on the same favorites, query statistics and README stamps: neither drops what the other wrote |
 
 ### Caches

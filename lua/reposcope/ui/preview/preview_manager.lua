@@ -34,8 +34,9 @@ local notify = require("reposcope.utils.debug").notify
 --- one's text.
 ---@param owner string
 ---@param repo_name string
+---@param scope? string Provider scope of the repository (default: the active provider)
 ---@return nil
-function M.update_preview(owner, repo_name)
+function M.update_preview(owner, repo_name, scope)
   if ui_state.is_closed() then return end
   preview_image_clear()
 
@@ -44,7 +45,7 @@ function M.update_preview(owner, repo_name)
     return
   end
 
-  local content = readme_cache_get(owner, repo_name)
+  local content = readme_cache_get(owner, repo_name, scope)
   if not content then
     notify("[reposcope] No README content found for: " .. owner .. "/" .. repo_name, 2)
     return

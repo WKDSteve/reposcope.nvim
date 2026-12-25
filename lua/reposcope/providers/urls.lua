@@ -117,6 +117,15 @@ local function resolve(provider)
   return { base = base, from_setup = from_setup, send_token = send_token == true }
 end
 
+---The provider whose public host `host` is, or nil.
+---@param host string
+---@return string|nil
+function M.public_provider(host)
+  for provider, hosts in pairs(PUBLIC) do
+    if hosts.html:match("^https://(.+)$") == host:lower() then return provider end
+  end
+end
+
 ---What is wrong with the configured address of a provider, or nil. While it is
 ---wrong, `hosts` answers empty bases and nothing is requested.
 ---@param provider string
@@ -170,7 +179,8 @@ function M.page(repo)
   local reported = repo.html_url
   if type(reported) == "string" and reported:match("^https?://") then return (reported:gsub("%.git$", "")) end
 
-  local provider = require("reposcope.config").get_option("provider")
+  local provider = repo.reposcope_source and repo.reposcope_source.provider
+    or require("reposcope.config").get_option("provider")
   if not PUBLIC[provider] then return nil, "Unknown provider: " .. tostring(provider) end
   local err = M.problem(provider)
   if err then return nil, err end
