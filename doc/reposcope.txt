@@ -2,7 +2,7 @@
                                                               *reposcope.nvim*
 
 ==============================================================================
-INTRODUCTION                                                       *:Reposcope
+INTRODUCTION                                             *reposcope-introduction*
 
 reposcope.nvim is a modular Neovim plugin for searching and cloning GitHub,
 GitLab and Codeberg repositories from within the editor. It provides a UI
@@ -25,6 +25,9 @@ To launch the plugin UI:
 To close it manually:
 
     :Reposcope close
+
+In normal mode, `<leader>rs` opens the UI and `<leader>rc` closes it too
+(`keymaps.open` / `keymaps.close`; `false` or `""` disables one).
 
 To reload visible prompt fields:
 
@@ -115,8 +118,12 @@ To ensure the token is always available to Reposcope:
     ...
   })
 
-• `curl` and `wget` use only the configured token. Without one, GitHub's
-  stricter anonymous rate limits apply (typically 60 requests/hour).
+• `curl` uses only the configured token (`setup()` or the environment
+  variable). Without one, GitHub's stricter anonymous rate limits apply
+  (typically 60 requests/hour). `wget` never sends a token.
+
+• `gh` speaks to GitHub only: requests for `gitlab` and `codeberg` go
+  through `curl` instead.
 
 ==============================================================================
 OWN INSTANCES                                        *reposcope-own-instances*
@@ -176,6 +183,10 @@ Inside the Reposcope UI:
 | `<C-f>`     | Toggle favorite for the selected repository          |
 | `?`         | Show the keymap cheatsheet (normal mode only)        |
 
+In the list, preview and background windows, `<C-w>` in normal mode closes
+the UI; in the prompt fields it moves to the next field (the default
+`prompt_keymaps.focus_next`).
+
 All prompt keymaps are configurable/disableable via `prompt_keymaps` in
 |reposcope-config|, and carry a `desc` so which-key picks them up
 automatically if installed. See `docs/BINDINGS.md` in the repository for
@@ -225,9 +236,10 @@ Running `:Reposcope` with no subcommand prints this list inside Neovim.
 :Reposcope prompt {fields}
 
 Sets the prompt fields shown in the Reposcope UI.
-Automatically restarts the UI to apply changes.
+Restarts the UI to apply the change (and opens it if it was closed).
 
-- If no fields are given, defaults to: `keywords`, `owner`, `language`.
+- If no fields are given, uses: `keywords`, `owner`, `language` (without
+  the `prefix` field of the configured default).
 - Autocompletion lists all available prompt fields.
 - Example:
 
@@ -237,7 +249,7 @@ You can also simply run:
 
     :Reposcope prompt
 
-To reset to the default prompt layout.
+To go back to those three fields.
 
 ------------------------------------------------------------------------------
                                                             *:Reposcope-sort*
@@ -400,7 +412,9 @@ Repositories can be cloned using:
 - `wget` (downloads a `.zip` archive only)
 - `curl` (downloads a `.zip` archive only)
 
-Cloning requires a valid `clone.std_dir` and tool configuration.
+`<C-c>` asks for the target folder and proposes `clone.std_dir`, or the
+home folder when that directory does not exist. `gh` clones from GitHub
+only; a GitLab or Codeberg repository is cloned with `git` then.
 
 Already cloned repositories can be maintained (a multi-repo git-status
 dashboard, bulk fetch/pull) with gitsuite.nvim's `:Git dashboard` — see
