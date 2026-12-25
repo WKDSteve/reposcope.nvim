@@ -195,6 +195,15 @@ function M.check()
   end
 
   ---------------------------------------------------------------------------
+  -- Previews in any buffer (optional, hover.nvim)
+  ---------------------------------------------------------------------------
+  if M._try_require("hover.registry") then
+    health.ok("hover.nvim found: owner/repo previews in any buffer")
+  else
+    health.info("hover.nvim not installed: no owner/repo preview under the cursor")
+  end
+
+  ---------------------------------------------------------------------------
   -- README highlighting (optional, nvim-treesitter)
   ---------------------------------------------------------------------------
   if pcall(require, "nvim-treesitter") then
