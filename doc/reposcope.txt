@@ -80,6 +80,20 @@ Advanced setup:
     hover = true,                      -- register the hover.nvim source (no-op without it)
   })
 
+Further options, with their defaults:
+
+>lua
+  require("reposcope").setup({
+    preferred_requesters = { "gh", "curl", "wget" }, -- tried when request_tool is unavailable
+    keymap_opts = { silent = true, noremap = true, nowait = false }, -- of keymaps.open/close
+    favorite_mark = "\u{2605} ",   -- drawn before a favorited row; "" hides it
+    log_max = 1000,                -- entries kept in the request log
+  })
+<
+Without `setup()` options the defaults are: `request_tool = "gh"`,
+`metrics = false`, and `clone.std_dir` is `$REPOS_DIR` when set, else
+`~/temp`. `docs/configuration.md` in the repository has the full table.
+
 Note: GitLab's and Codeberg's search APIs only support a plain substring
 match (no `owner:`/`language:`-style qualifiers like GitHub's search) — with
 `provider = "gitlab"` or `provider = "codeberg"`, every non-empty prompt
@@ -377,6 +391,20 @@ directory.
 - Example: >
     :Reposcope queries
     :Reposcope queries clear
+<
+
+==============================================================================
+EVENTS                                                      *reposcope-events*
+
+                                                             *ReposcopeCloned*
+After a successful `git` or `gh` clone, `User ReposcopeCloned` fires with
+`data = { path, url }` (`path` is the new repository). The archive downloads
+(`curl`, `wget`) fire nothing: no repository exists there yet. >lua
+
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "ReposcopeCloned",
+    callback = function(args) print(args.data.path) end,
+  })
 <
 
 ==============================================================================
