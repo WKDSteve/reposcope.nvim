@@ -30,7 +30,8 @@ disable that mapping entirely.
 | `<leader>rs`   | Open Reposcope   | `keymaps.open`     |
 | `<leader>rc`   | Close Reposcope  | `keymaps.close`    |
 
-Both keys and `silent`/`noremap` options can be overridden via `setup({ keymaps = {...}, keymap_opts = {...} })`.
+Both keys and `silent`/`noremap`/`nowait` options can be overridden via `setup({ keymaps = {...}, keymap_opts = {...} })`;
+other `keymap_opts` entries are ignored and reported.
 
 ### 1.2 Prompt buffers
 
