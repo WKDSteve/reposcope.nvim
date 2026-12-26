@@ -51,8 +51,8 @@ function M.get_total_requests()
   end
 
   local json_data, err = fs_json.read(log_path)
-  if not json_data then
-    notify("[reposcope] Error reading stats file: " .. tostring(err), 4)
+  if type(json_data) ~= "table" then
+    notify("[reposcope] Error reading stats file: " .. tostring(err or "not a request log"), 4)
     return { successful = 0, failed = 0, cache_hitted = 0, fcache_hitted = 0 }
   end
 

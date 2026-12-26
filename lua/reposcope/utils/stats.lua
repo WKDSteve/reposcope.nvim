@@ -132,8 +132,8 @@ function M.calculate_extended_stats()
   end
 
   local logs, err = fs_json.read(file_path)
-  if not logs then
-    notify("[reposcope] Error reading file " .. file_path .. " - " .. tostring(err), 4)
+  if type(logs) ~= "table" then
+    notify("[reposcope] Error reading file " .. file_path .. " - " .. tostring(err or "not a request log"), 4)
     return 0, "N/A"
   end
   local total_duration = 0

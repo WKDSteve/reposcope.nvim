@@ -369,6 +369,17 @@ return function(H)
         H.eq(frequent, "alpha", "with its query")
       end)
     end
+
+    -- a log that is one plain value has no entries to walk
+    for _, text in ipairs({ "5", "true", '"text"' }) do
+      vim.fn.writefile({ text }, log_path)
+      with_stats(function(stats)
+        H.eq(require("reposcope.utils.metrics").get_total_requests().successful, 0, "nothing is counted in " .. text)
+        local average, frequent = stats.calculate_extended_stats()
+        H.eq(average, 0, "nor averaged")
+        H.eq(frequent, "N/A", "nor named")
+      end)
+    end
   end)
 
   cleanup()
