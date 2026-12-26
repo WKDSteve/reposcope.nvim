@@ -17,11 +17,11 @@ cover.
 | lib.nvim / ui.nvim installed | An `ERROR` names the missing plugin to install; both are required (see [requirements.md](requirements.md)), so the check stops there. ui.nvim's kit is built on lib.nvim, so without lib.nvim only lib.nvim is reported |
 | Core modules loadable | An `ERROR` here means the plugin itself failed to load; nothing below it will be meaningful. Check `:messages` for the Lua error |
 | `gh` / `curl` / `wget` installed | Each missing binary is reported individually. At least one must be present — that case is called out separately as its own `ERROR` |
-| Configured request tool | `WARN` when `request_tool` is not one of `gh`, `curl`, `wget`. See [configuration.md](configuration.md) |
+| Configured request tool | The tool in use. A `request_tool` that is unknown or not installed is first replaced by the first installed one of `preferred_requesters`, so a `WARN` only shows when there is nothing to switch to and the value is not `gh`, `curl` or `wget`. See [configuration.md](configuration.md) |
 | `GITHUB_TOKEN` set | `WARN` only: requests work without it, at GitHub's lower anonymous rate limit unless `gh` has its own login — see [authentication.md](authentication.md). Only the environment variable is checked, not `github_token` |
 | Own instances | Only for a provider with a `base_url`: where it is, and whether its token is sent there (`INFO` with the reason when not). `ERROR` when the address cannot be used; nothing is requested from that provider then. See [configuration.md](configuration.md#own-instances) |
 | `log_max`, `readme_precache_count` | `WARN` when the value is not a positive number (`log_max`) or not a number (`readme_precache_count`) |
-| Prompt fields configured | `WARN` for each `prompt_fields` entry rejected during the last `setup()` (unknown name, or a non-table value); when every entry is rejected the prompt falls back to the defaults instead of opening with no fields at all |
+| Prompt fields configured | `WARN` for each entry rejected the last time the prompt fields were set (`setup()`, `:Reposcope prompt`, `session restore`): an unknown name, or a non-table value. When every entry is rejected the prompt falls back to the defaults instead of opening with no fields at all |
 | images.nvim present | `INFO` when it is missing: the `<C-p>` README image preview is unavailable and nothing else is affected |
 | images.nvim remote images | `INFO` when installed but `display.remote.enabled` is off — the image preview needs it on. When on, the effective download cap is reported |
 | hover.nvim | `INFO` when missing: no `owner/repo` preview under the cursor in other buffers |

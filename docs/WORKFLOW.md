@@ -25,7 +25,8 @@ to search → arrow through the list → read the live-rendered README in the
 preview window → `<C-c>` to clone. Each step feeds the next without leaving
 the floating UI:
 
-- Prompt fields (`keywords`, `owner`, `language`, `topic`, `stars`, `prefix`)
+- Prompt fields (`keywords`, `owner`, `language`, `topic`, `stars`; `prefix`
+  only shows the search symbol)
   build the provider query string (`providers/*/query_builder.lua`: scoped
   qualifiers on GitHub, one joined search text on GitLab/Codeberg) — so narrowing a search means editing one field
   (`<Tab>`/`<S-Tab>` to cycle) and re-running, not retyping everything.
@@ -109,7 +110,8 @@ What it does **not** touch:
 `restore` re-runs the search asynchronously and only re-applies the saved
 filter/sort *after* results come back — so scripting `session restore`
 immediately followed by another command that assumes the list is already
-populated will race it.
+populated will race it. `restore` also does not open the UI: with the UI
+closed, run `:Reposcope start` first to see the results arrive.
 
 ## Favorites are the persistence layer that *does* survive without a save
 
@@ -121,8 +123,9 @@ to view later.
 
 This is what makes `:Reposcope start` behave differently depending on
 history: with any favorites saved, the repository list is pre-populated
-from them immediately (`controllers/start_view_controller.lua`) — no prompt,
-no network call, first entry's preview already warm. Without favorites, you
+from them immediately (`controllers/start_view_controller.lua`) — no search
+and no search request; the first entry's preview comes from its saved README
+when the favorite has one, and is fetched otherwise. Without favorites, you
 get the plain empty prompt. `:Reposcope favorites clear` takes that list along
 (the list on screen as well), so the next `:Reposcope start` of the same
 session is the empty prompt too, not the favorites just cleared; the results

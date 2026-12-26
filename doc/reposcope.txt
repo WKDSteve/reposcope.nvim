@@ -47,8 +47,8 @@ Advanced setup:
   require("reposcope").setup({
     provider = "github",           -- "github", "gitlab", or "codeberg"
     request_tool = "curl",         -- "gh", "curl", or "wget" ("gh" only works with provider = "github")
-    -- If higher API Limits neeeded set set the token here.
-    -- If that doesn't works see reposcope-auth
+    -- If you need higher API limits, set the token here.
+    -- If that doesn't work, see |reposcope-auth|.
     github_token = os.getenv("GITHUB_TOKEN"),
     gitlab_token = os.getenv("GITLAB_TOKEN"),     -- used when provider = "gitlab"
     codeberg_token = os.getenv("CODEBERG_TOKEN"), -- used when provider = "codeberg"
@@ -485,7 +485,8 @@ This will perform the following diagnostics:
 • Report rejected `prompt_fields` entries
 • Report whether images.nvim is installed, whether its remote images are
   enabled, and the effective download cap (the `<C-p>` image preview)
-• Report nvim-treesitter and the registered `:Reposcope` subcommands
+• Report hover.nvim, nvim-treesitter and the registered `:Reposcope`
+  subcommands
 
 If you see any errors, consult |reposcope-auth| or |reposcope-config|.
 

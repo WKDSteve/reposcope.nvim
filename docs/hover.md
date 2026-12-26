@@ -91,9 +91,9 @@ are rate-limited unless `github_token` is set (or `gh` is logged in).
 ## Ordering
 
 Registered sources are asked in registration order, before hover.nvim's own
-bare-path source. So a slug that is *also* a real directory relative to the
-buffer reads as the repository, which is the more specific reading of the
-same text.
+bare-path source. So a slug with a cached README that is *also* a real
+directory relative to the buffer reads as the repository, which is the more
+specific reading of the same text.
 
 ## Soft in both directions
 
@@ -116,4 +116,5 @@ require("reposcope").setup({ hover = false })
   by default to prevent. Fetching happens only for an explicit request, see
   above.
 - **It does not refresh.** The cached README is whatever was fetched last.
-  `:Reposcope start` is what updates it.
+  Browsing to the repository in the Reposcope UI fetches it again when the
+  repository has changed since.
