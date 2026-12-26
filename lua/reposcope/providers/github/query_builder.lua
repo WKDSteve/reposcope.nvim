@@ -29,7 +29,7 @@ function M.build(input)
   for field, value in vim.spairs(input) do -- a fixed order: the text is what tells a refresh from a new search
     if type(value) == "string" and value ~= "" then
       if FILTER_KEYS[field] then
-        table.insert(query_parts, field .. ":" .. value)
+        table.insert(query_parts, FILTER_KEYS[field] .. ":" .. value)
       elseif field ~= "prefix" then
         table.insert(query_parts, value)
       end

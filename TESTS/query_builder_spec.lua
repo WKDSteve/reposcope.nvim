@@ -9,7 +9,8 @@ return function(H)
   local github = require("reposcope.providers.github.query_builder")
 
   -- Filter keys ---------------------------------------------------------------
-  H.eq(github.build({ owner = "neovim" }), "owner:neovim", "a filter key becomes a qualifier")
+  H.eq(github.build({ owner = "neovim" }), "user:neovim", "the owner field is sent as GitHub's documented qualifier")
+  H.eq(github.build({ org = "neovim" }), "org:neovim", "a key that has the same name stays")
   H.eq(github.build({ language = "lua" }), "language:lua", "each mapped key is recognised")
 
   -- Loose keywords ------------------------------------------------------------
@@ -31,7 +32,7 @@ return function(H)
   -- The field order is query_order_spec's, so assert on membership rather than
   -- on the exact string: what matters is that both parts are in there, once.
   local composed = github.build({ owner = "neovim", language = "lua" })
-  H.contains(composed, "owner:neovim", "both qualifiers appear")
+  H.contains(composed, "user:neovim", "both qualifiers appear")
   H.contains(composed, "language:lua", "the second one too")
   H.eq(select(2, composed:gsub(" ", " ")), 1, "joined by exactly one space")
 
