@@ -65,7 +65,8 @@ local function remove_mine(path, mine, fd)
     and now.birthtime.sec == mine.birthtime.sec
     and now.birthtime.nsec == mine.birthtime.nsec
     -- Equal and exact numbers are proof; equal but rounded ones are not.
-    and ((now.ino < EXACT_BELOW and now.dev < EXACT_BELOW) or leads_to(path, fd))
+    -- math.abs: a number with its highest bit set (NTFS) arrives negative, and is rounded just the same
+    and ((math.abs(now.ino) < EXACT_BELOW and math.abs(now.dev) < EXACT_BELOW) or leads_to(path, fd))
   then
     vim.uv.fs_unlink(path)
   end
