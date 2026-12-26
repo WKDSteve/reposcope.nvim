@@ -88,6 +88,27 @@ Further options, with their defaults:
     keymap_opts = { silent = true, noremap = true, nowait = false }, -- of keymaps.open/close
     favorite_mark = "\u{2605} ",   -- drawn before a favorited row; "" hides it
     log_max = 1000,                -- entries kept in the request log
+    providers = {                  -- see |reposcope-own-instances|
+      github = { base_url = "", send_token = false },
+      gitlab = { base_url = "", send_token = false },
+      codeberg = { base_url = "", send_token = false },
+    },
+    prompt_keymaps = {             -- a key, a list of keys, or false/""
+      confirm = "<CR>",            -- start the search
+      nav_up = "<Up>",             -- previous list entry
+      nav_down = "<Down>",         -- next list entry
+      focus_next = { "<C-w>", "<C-l>", "<Tab>" }, -- next prompt field
+      focus_prev = { "<C-h>", "<S-Tab>" },        -- previous prompt field
+      open_viewer = "<C-v>",       -- README viewer
+      open_editor = "<C-b>",       -- README in a buffer to edit
+      clone = "<C-c>",             -- clone the selected repository
+      backspace = "<BS>",          -- delete a character
+      preview_scroll_down = "<C-d>",
+      preview_scroll_up = "<C-u>",
+      preview_image = "<C-p>",     -- README image over the preview
+      help = "?",                  -- keymap cheatsheet
+      toggle_favorite = "<C-f>",   -- add or remove a favorite
+    },
   })
 <
 Without `setup()` options the defaults are: `request_tool = "gh"`,

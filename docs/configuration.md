@@ -60,19 +60,33 @@ typed as `ConfigOptions` in
 | `prompt_fields` | `string[]` | `{ "prefix", "keywords", "owner", "language" }` | Which input fields appear in the prompt UI. Choose from `prefix`, `keywords`, `owner`, `language`, `topic`, `stars` |
 | `provider` | `string` | `"github"` | Active backend: `"github"`, `"gitlab"`, or `"codeberg"` |
 | `request_tool` | `string` | `"gh"` | CLI tool to fetch data: `"gh"`, `"curl"`, `"wget"` (`"gh"` only supports `provider = "github"`, others fall back to `curl`). `"gh"` uses the configured token, else its own login — see [authentication.md](authentication.md) |
-| `preferred_requesters` | `string[]` | `{ "gh", "curl", "wget" }` | Fallback order tried when `request_tool` is unavailable |
+| `preferred_requesters` | `string[]` | `{ "gh", "curl", "wget" }` | Tools tried in this order when `request_tool` is not installed or not in this list |
 | `github_token` | `string` | `$GITHUB_TOKEN` or `""` | GitHub personal access token; raises the API rate limit; also handed to the `gh` backend |
 | `gitlab_token` | `string` | `$GITLAB_TOKEN` or `""` | GitLab personal access token, used when `provider = "gitlab"` |
 | `codeberg_token` | `string` | `$CODEBERG_TOKEN` or `""` | Codeberg personal access token, used when `provider = "codeberg"` |
-| `providers.<name>.base_url` | `string` | `""` | Per provider (`github`, `gitlab`, `codeberg`): another host for search, README, clone archive and browser page; `""` keeps the public one. The environment variable `REPOSCOPE_<NAME>_BASE_URL` (e.g. `REPOSCOPE_GITLAB_BASE_URL`) does the same when the option is empty. See [Own instances](#own-instances) |
-| `providers.<name>.send_token` | `boolean` | `false` | Send this provider's token to the `base_url` beside it as well. Without it the token goes to the public host only. See [Own instances](#own-instances) |
+| `providers.<name>.base_url` | `string` | `""` | Per provider (`providers.github.base_url`, `providers.gitlab.base_url`, `providers.codeberg.base_url`): another host for search, README, clone archive and browser page; `""` keeps the public one. The environment variable `REPOSCOPE_<NAME>_BASE_URL` (e.g. `REPOSCOPE_GITLAB_BASE_URL`) does the same when the option is empty. See [Own instances](#own-instances) |
+| `providers.<name>.send_token` | `boolean` | `false` | Per provider (`providers.github.send_token`, `providers.gitlab.send_token`, `providers.codeberg.send_token`): send its token to the `base_url` beside it as well. Without it the token goes to the public host only. See [Own instances](#own-instances) |
 | `results_limit` | `number` | `25` | Number of search results requested per query, a whole number from 1 (`setup()` reports anything else and keeps the default). A search is one request, so the provider's largest page is the limit: 100 for GitHub and GitLab, 50 for Codeberg; a higher value asks for that many |
 | `hover` | `boolean` | `true` | Register a [hover.nvim](https://github.com/WKDSteve/hover.nvim) source so `owner/repo` under the cursor previews that repository's cached README. An explicit `:Hover show` on an uncached `owner/repo` also fetches and caches its README (GitHub only); nothing is fetched automatically. A no-op without hover.nvim; see [hover.md](hover.md) |
 | `layout` | `string` | `"default"` | UI layout style; only `"default"` is implemented, `setup()` reports any other value and keeps the default |
 | `keymaps.open` | `string\|false` | `"<leader>rs"` | Keymap to open the Reposcope UI (`false`/`""` disables it) |
 | `keymaps.close` | `string\|false` | `"<leader>rc"` | Keymap to close the UI cleanly (`false`/`""` disables it) |
 | `keymap_opts` | `table` | `{ silent = true, noremap = true, nowait = false }` | Options of the two global keymaps above; only these three, others are ignored and reported |
-| `prompt_keymaps` | `table` | see [BINDINGS.md](BINDINGS.md#12-prompt-buffers) | Per-action keymaps for the prompt buffers; set an action to `false`/`""` to disable it |
+| `prompt_keymaps` | `table` | see [BINDINGS.md](BINDINGS.md#12-prompt-buffers) | Per-action keymaps for the prompt buffers; set an action to `false`/`""` to disable it. The actions are the rows below |
+| `prompt_keymaps.confirm` | `string\|string[]\|false` | `"<CR>"` | Starts the search with what the prompt fields hold (insert mode) |
+| `prompt_keymaps.nav_up` | `string\|string[]\|false` | `"<Up>"` | Selects the list entry above and loads its README |
+| `prompt_keymaps.nav_down` | `string\|string[]\|false` | `"<Down>"` | Selects the list entry below and loads its README |
+| `prompt_keymaps.focus_next` | `string\|string[]\|false` | `{ "<C-w>", "<C-l>", "<Tab>" }` | Moves to the next prompt field |
+| `prompt_keymaps.focus_prev` | `string\|string[]\|false` | `{ "<C-h>", "<S-Tab>" }` | Moves to the previous prompt field |
+| `prompt_keymaps.open_viewer` | `string\|string[]\|false` | `"<C-v>"` | Opens the README viewer for the selected repository |
+| `prompt_keymaps.open_editor` | `string\|string[]\|false` | `"<C-b>"` | Loads the cached README of the selected repository into a new listed buffer (no window) to edit; an HTML-like one opens the repository page in the browser instead |
+| `prompt_keymaps.clone` | `string\|string[]\|false` | `"<C-c>"` | Clones the selected repository after asking for the target folder |
+| `prompt_keymaps.backspace` | `string\|string[]\|false` | `"<BS>"` | Deletes a character like `<BS>`, except at column 0 of line 2 in the `keywords` field, where it does nothing but notify |
+| `prompt_keymaps.preview_scroll_down` | `string\|string[]\|false` | `"<C-d>"` | Scrolls the README preview down while the cursor stays in the prompt |
+| `prompt_keymaps.preview_scroll_up` | `string\|string[]\|false` | `"<C-u>"` | Scrolls the README preview up while the cursor stays in the prompt |
+| `prompt_keymaps.preview_image` | `string\|string[]\|false` | `"<C-p>"` | Draws the image the README references over the preview; see [README Image Preview](#readme-image-preview) |
+| `prompt_keymaps.help` | `string\|string[]\|false` | `"?"` | Shows the keymap cheatsheet (normal mode only) |
+| `prompt_keymaps.toggle_favorite` | `string\|string[]\|false` | `"<C-f>"` | Adds the selected repository to the favorites, or removes it |
 | `favorite_mark` | `string` | `"★ "` | Drawn in front of the row of a favorited repository in the list (virtual text, the row itself is unchanged); `""` hides it. Highlight group `ReposcopeFavorite` (default link `Special`) |
 | `prompt_prefix_symbol` | `string` | a Nerd Font glyph | Symbol shown in the `prefix` field; e.g. `"> "` for terminals without an icon font |
 | `clone.std_dir` | `string` | `$REPOS_DIR` or `"~/temp"` | Folder proposed when cloning a repository (`<C-c>`); the home folder is proposed when it does not exist |
