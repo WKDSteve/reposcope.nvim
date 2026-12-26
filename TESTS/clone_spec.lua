@@ -639,6 +639,43 @@ return function(H)
           H.eq(H.read(target .. ".zip"), "mine", "a file put there meanwhile survives a failed download")
         end)
 
+        -- Device and file numbers above 2^53 are rounded in Lua, so another file can answer the same ones (and on
+        -- Windows the same creation time, when it takes over a name just freed): that alone is no reason to remove it.
+        local real_lstat, real_fstat = vim.uv.fs_lstat, vim.uv.fs_fstat
+        ---@param real function
+        local function alike(real)
+          return function(...)
+            local st = real(...)
+            if st then
+              st.ino, st.dev, st.birthtime = 2 ^ 55, 2 ^ 54, { sec = 1, nsec = 0 }
+            end
+            return st
+          end
+        end
+        vim.uv.fs_lstat, vim.uv.fs_fstat = alike(real_lstat), alike(real_fstat)
+        local ran, failed = pcall(function()
+          H.falsy(download(false, "half").left, "a failed download is still removed when the numbers are large")
+          vim.fn.delete(target .. ".zip")
+          with_executor(false, "404", function()
+            package.loaded["reposcope.controllers.clone_executor"] = nil
+            package.loaded["reposcope.utils.protection"].safe_execute_shell_async = function(_, on_done)
+              vim.fn.writefile({ "mine" }, target .. ".new")
+              assert(vim.uv.fs_rename(target .. ".new", target .. ".zip"))
+              on_done(false, "404")
+            end
+            require("reposcope.controllers.clone_executor").execute(
+              { "wget", "-O", target .. ".zip", "u" },
+              "uuid",
+              "z",
+              "u",
+              target
+            )
+            H.eq(H.read(target .. ".zip"), "mine", "a file whose rounded numbers read as ours survives")
+          end)
+        end)
+        vim.uv.fs_lstat, vim.uv.fs_fstat = real_lstat, real_fstat
+        if not ran then error(failed, 0) end
+
         with_executor(true, "", function(executor, env)
           executor.execute({ "curl", "-o", archive_dir .. "/no/z.zip", "u" }, "uuid", "z", "u", archive_dir .. "/no/z")
           H.eq(#env.spawned, 0, "nothing is downloaded where no file can be made")
