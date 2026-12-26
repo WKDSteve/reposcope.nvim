@@ -16,25 +16,47 @@ local summary = require("reposcope.controllers.clone_failure").summary
 local metrics = require("reposcope.utils.metrics")
 local safe_execute_shell_async = require("reposcope.utils.protection").safe_execute_shell_async
 
+---libuv hands the device and file numbers to Lua as a double, which holds no integer above 2^53 exactly: two files
+---whose numbers differ only there read as equal (NTFS numbers are often that large).
+local EXACT_BELOW = 2 ^ 53
+
 ---Makes the empty file the archive goes into: curl and wget fill a file that exists in place. "Exclusive" is what
 ---keeps a file of the user's, also one another Neovim is downloading: it is refused here, and never ours to remove.
+---The descriptor stays open for `remove_mine` and is the caller's to close.
 ---@param path string
 ---@return uv.fs_stat.result|nil mine What `remove_mine` needs
----@return string|nil err
+---@return integer|string fd_or_err The descriptor, or why there is none
 local function reserve(path)
   local fd, err, code = vim.uv.fs_open(path, "wx", 438) -- 0666, the umask applies
   if not fd then
     return nil, code == "EEXIST" and (path .. " already exists") or ("cannot write " .. path .. " (" .. err .. ")")
   end
   local stat, stat_err = vim.uv.fs_fstat(fd)
-  vim.uv.fs_close(fd)
-  return stat, stat_err
+  if not stat then
+    vim.uv.fs_close(fd)
+    return nil, tostring(stat_err)
+  end
+  return stat, fd
+end
+
+---Whether `path` leads to the file open as `fd`, when the numbers cannot say: a time nobody else uses is written
+---through the descriptor and looked for under the name.
+---@param path string
+---@param fd integer
+---@return boolean
+local function leads_to(path, fd)
+  -- a year between 2001 and 2002, in even seconds (FAT keeps no others)
+  local stamp = 1000000000 + 2 * (vim.uv.hrtime() % 10000000)
+  if not vim.uv.fs_futime(fd, stamp, stamp) then return false end
+  local seen = vim.uv.fs_lstat(path)
+  return seen ~= nil and seen.mtime.sec == stamp
 end
 
 ---Removes the archive, unless the file there is no longer the one `reserve` made.
 ---@param path string
 ---@param mine uv.fs_stat.result
-local function remove_mine(path, mine)
+---@param fd integer The descriptor of `reserve`
+local function remove_mine(path, mine, fd)
   local now = vim.uv.fs_lstat(path)
   if
     now
@@ -42,6 +64,8 @@ local function remove_mine(path, mine)
     and now.dev == mine.dev
     and now.birthtime.sec == mine.birthtime.sec
     and now.birthtime.nsec == mine.birthtime.nsec
+    -- Equal and exact numbers are proof; equal but rounded ones are not.
+    and ((now.ino < EXACT_BELOW and now.dev < EXACT_BELOW) or leads_to(path, fd))
   then
     vim.uv.fs_unlink(path)
   end
@@ -90,10 +114,10 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
   -- git and gh refuse a directory that holds something; curl and wget replace the archive without asking (wget
   -- empties it before the first byte arrives, also when the server then answers 404).
   local archive = not is_repository and target or nil
-  local mine, refused
+  local mine, fd
   if archive then
-    mine, refused = reserve(archive)
-    if not mine then return failure("[reposcope] Clone refused: " .. refused) end
+    mine, fd = reserve(archive)
+    if not mine then return failure("[reposcope] Clone refused: " .. fd) end
   end
 
   -- Start and success are said outside dev mode too: a clone runs for seconds to
@@ -109,6 +133,13 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
       if wrong then
         success, output = false, wrong
       end
+    end
+    if archive then
+      -- What lies there after a failure is the torn or empty download, or the page that came instead.
+      if not success then
+        remove_mine(archive, mine, fd --[[@as integer]])
+      end
+      vim.uv.fs_close(fd --[[@as integer]])
     end
 
     if success then
@@ -131,8 +162,6 @@ function M.execute(cmd, uuid, repo_name, repo_url, repo_path)
       if metrics.record_metrics() then
         metrics.increase_failed(uuid, repo_name, "clone", "clone_repo", duration, 500, reason, logged_url)
       end
-      -- What lies there is the torn or empty download, or the page that came instead.
-      if archive then remove_mine(archive, mine) end
       local line = summary(reason)
       if line == reason or reason == "" then
         failure("[reposcope] Clone failed: " .. line)
