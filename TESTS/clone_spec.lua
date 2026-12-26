@@ -644,43 +644,48 @@ return function(H)
 
         -- Device and file numbers above 2^53 are rounded in Lua, so another file can answer the same ones (and on
         -- Windows the same creation time, when it takes over a name just freed): that alone is no reason to remove it.
-        local real_lstat, real_fstat = vim.uv.fs_lstat, vim.uv.fs_fstat
-        ---@param real function
-        local function alike(real)
-          return function(...)
-            local st = real(...)
-            if st then
-              st.ino, st.dev, st.birthtime = 2 ^ 55, 2 ^ 54, { sec = 1, nsec = 0 }
-            end
-            return st
-          end
-        end
-        vim.uv.fs_lstat, vim.uv.fs_fstat = alike(real_lstat), alike(real_fstat)
-        local ran, failed = pcall(function()
-          H.falsy(download(false, "half").left, "a failed download is still removed when the numbers are large")
+        -- negative: a number with its highest bit set (NTFS)
+        for _, number in ipairs({ 2 ^ 55, -(2 ^ 55) }) do
           vim.fn.delete(target .. ".zip")
-          with_executor(false, "404", function()
-            package.loaded["reposcope.controllers.clone_executor"] = nil
-            package.loaded["reposcope.utils.protection"].safe_execute_shell_async = function(_, on_done)
-              vim.fn.writefile({ "mine" }, target .. ".new")
-              -- ours is moved aside first: Windows does not rename over a file that is open
-              assert(vim.uv.fs_rename(target .. ".zip", target .. ".aside"))
-              assert(vim.uv.fs_rename(target .. ".new", target .. ".zip"))
-              vim.fn.delete(target .. ".aside")
-              on_done(false, "404")
+          local real_lstat, real_fstat = vim.uv.fs_lstat, vim.uv.fs_fstat
+          ---@param real function
+          local function alike(real)
+            return function(...)
+              local st = real(...)
+              if st then
+                -- a small device in the negative round: only the file number itself is in question there
+                st.ino, st.dev, st.birthtime = number, number < 0 and 1 or 2 ^ 54, { sec = 1, nsec = 0 }
+              end
+              return st
             end
-            require("reposcope.controllers.clone_executor").execute(
-              { "wget", "-O", target .. ".zip", "u" },
-              "uuid",
-              "z",
-              "u",
-              target
-            )
-            H.eq(H.read(target .. ".zip"), "mine", "a file whose rounded numbers read as ours survives")
+          end
+          vim.uv.fs_lstat, vim.uv.fs_fstat = alike(real_lstat), alike(real_fstat)
+          local ran, failed = pcall(function()
+            H.falsy(download(false, "half").left, "a failed download is still removed when the numbers are large")
+            vim.fn.delete(target .. ".zip")
+            with_executor(false, "404", function()
+              package.loaded["reposcope.controllers.clone_executor"] = nil
+              package.loaded["reposcope.utils.protection"].safe_execute_shell_async = function(_, on_done)
+                vim.fn.writefile({ "mine" }, target .. ".new")
+                -- ours is moved aside first: Windows does not rename over a file that is open
+                assert(vim.uv.fs_rename(target .. ".zip", target .. ".aside"))
+                assert(vim.uv.fs_rename(target .. ".new", target .. ".zip"))
+                vim.fn.delete(target .. ".aside")
+                on_done(false, "404")
+              end
+              require("reposcope.controllers.clone_executor").execute(
+                { "wget", "-O", target .. ".zip", "u" },
+                "uuid",
+                "z",
+                "u",
+                target
+              )
+              H.eq(H.read(target .. ".zip"), "mine", "a file whose rounded numbers read as ours survives")
+            end)
           end)
-        end)
-        vim.uv.fs_lstat, vim.uv.fs_fstat = real_lstat, real_fstat
-        if not ran then error(failed, 0) end
+          vim.uv.fs_lstat, vim.uv.fs_fstat = real_lstat, real_fstat
+          if not ran then error(failed, 0) end
+        end
 
         with_executor(true, "", function(executor, env)
           executor.execute({ "curl", "-o", archive_dir .. "/no/z.zip", "u" }, "uuid", "z", "u", archive_dir .. "/no/z")
