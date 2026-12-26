@@ -15,7 +15,9 @@ three out as sibling directories before running anything.
 
 ## Before opening a pull request
 
-CI runs three gates, and each is one command locally:
+CI runs `bash scripts/test.sh ci` (on Windows and macOS only its suite and
+conformance steps); `bash scripts/test.sh ci list` names all steps. The three
+you will meet most are each one command locally:
 
 ```sh
 stylua --check lua plugin TESTS

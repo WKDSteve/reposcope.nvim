@@ -21,13 +21,13 @@ reposcope/
 Each provider mirrors the same shape — `query_builder.lua`, plus
 `repositories/`, `readme/` and `clone/` subtrees — so adding a forge means
 filling in that shape rather than touching the layers above it. The
-controllers are the only place that knows which provider is active; the UI
-never asks.
+controllers dispatch searches, README fetches and clones to the provider; the
+UI does not call a provider's modules itself.
 
 Every module carries EmmyLua annotations, and the types they refer to live
 in `@types/` rather than beside their use, so `ConfigOptions` is defined
 once and LuaLS can check `setup()` calls against it. `.luarc.json` is
-committed, so the same diagnostics run in an editor as in CI.
+committed, so every checkout gets the same LuaLS settings in the editor.
 
 Where the plugin writes: everything but the favorites (under
 `stdpath("data")`) lands under `stdpath("cache")/reposcope` — see

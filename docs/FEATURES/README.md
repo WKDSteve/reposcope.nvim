@@ -8,7 +8,7 @@ Search for repositories, read their README and clone them, from inside Neovim.
 | **Clone** | Straight from the result list into your clone directory |
 | **The cache** | READMEs are cached and precached, which is what lets you move through results without waiting and what the hover integration reads from |
 | **Narrowing** | Filter and sort the current results, save favorites with an offline README snapshot, and track your most-frequent queries |
-| **Sessions** | The last search, filter and sort mode restored across restarts |
+| **Sessions** | The last search, filter and sort mode, saved with `:Reposcope session save` and restored on request, also after a restart |
 
 A catalog of Reposcope's shipped features, grouped by theme. It is the
 source of truth for *what* shipped: every entry names the feature, what it
