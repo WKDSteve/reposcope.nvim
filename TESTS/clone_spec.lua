@@ -626,7 +626,10 @@ return function(H)
           package.loaded["reposcope.controllers.clone_executor"] = nil
           package.loaded["reposcope.utils.protection"].safe_execute_shell_async = function(_, on_done)
             vim.fn.writefile({ "mine" }, target .. ".new")
+            -- ours is moved aside first: Windows does not rename over a file that is open
+            assert(vim.uv.fs_rename(target .. ".zip", target .. ".aside"))
             assert(vim.uv.fs_rename(target .. ".new", target .. ".zip"))
+            vim.fn.delete(target .. ".aside")
             on_done(false, "404")
           end
           require("reposcope.controllers.clone_executor").execute(
@@ -660,7 +663,10 @@ return function(H)
             package.loaded["reposcope.controllers.clone_executor"] = nil
             package.loaded["reposcope.utils.protection"].safe_execute_shell_async = function(_, on_done)
               vim.fn.writefile({ "mine" }, target .. ".new")
+              -- ours is moved aside first: Windows does not rename over a file that is open
+              assert(vim.uv.fs_rename(target .. ".zip", target .. ".aside"))
               assert(vim.uv.fs_rename(target .. ".new", target .. ".zip"))
+              vim.fn.delete(target .. ".aside")
               on_done(false, "404")
             end
             require("reposcope.controllers.clone_executor").execute(
