@@ -355,6 +355,20 @@ return function(H)
       H.eq(average, 0, "with no successful request there is no average to divide")
       H.eq(frequent, "beta", "but a failed request's query still counts towards frequency")
     end)
+
+    -- Entries that are no objects (a hand-edited log) are skipped by both readers, not indexed.
+    local good = '{"type":"api_success","duration_ms":8,"query":"alpha"}'
+    for _, text in ipairs({ '{"a":1,"b":true,"c":"x","d":' .. good .. "}", "[1,false," .. good .. "]" }) do
+      vim.fn.writefile({ text }, log_path)
+      with_stats(function(stats)
+        local totals = require("reposcope.utils.metrics").get_total_requests()
+        H.eq(totals.successful, 1, "the good entry is counted in " .. text)
+        H.eq(totals.failed, 0, "nothing else is")
+        local average, frequent = stats.calculate_extended_stats()
+        H.eq(average, 8, "and averaged")
+        H.eq(frequent, "alpha", "with its query")
+      end)
+    end
   end)
 
   cleanup()

@@ -59,13 +59,15 @@ function M.get_total_requests()
   local successful, failed, cache_hitted, fcache_hitted = 0, 0, 0, 0
 
   for _, log in pairs(json_data) do
-    if log.type == "api_success" then
+    -- a hand-edited log can hold entries that are no objects; they count as nothing
+    local kind = type(log) == "table" and log.type or nil
+    if kind == "api_success" then
       successful = successful + 1
-    elseif log.type == "api_failed" then
+    elseif kind == "api_failed" then
       failed = failed + 1
-    elseif log.type == "cache_hit" then
+    elseif kind == "cache_hit" then
       cache_hitted = cache_hitted + 1
-    elseif log.type == "filecache_hit" then
+    elseif kind == "filecache_hit" then
       fcache_hitted = fcache_hitted + 1
     end
   end

@@ -141,12 +141,14 @@ function M.calculate_extended_stats()
   local success_count = 0
 
   for _, log in pairs(logs) do
-    if log.type == "api_success" then
-      if log.duration_ms then total_duration = total_duration + log.duration_ms end
-      success_count = success_count + 1
-    end
+    if type(log) == "table" then
+      if log.type == "api_success" then
+        if log.duration_ms then total_duration = total_duration + log.duration_ms end
+        success_count = success_count + 1
+      end
 
-    if log.query then query_count[log.query] = (query_count[log.query] or 0) + 1 end
+      if log.query then query_count[log.query] = (query_count[log.query] or 0) + 1 end
+    end
   end
 
   local average_duration = success_count > 0 and (total_duration / success_count) or 0
