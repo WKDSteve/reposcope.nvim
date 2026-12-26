@@ -19,6 +19,9 @@ return {
     { wait = [[_G.typed("keywords", "light") and _G.typed("owner", "alice")]] },
     { input = "<CR>" },
     { wait = [[#_G.list() == #_G.fixture and _G.list()[1] ~= ""]] },
+    -- The README of the selected row is asked for a moment after the list shows, so it can come before or after the
+    -- next search: wait for it here, then every run has it behind the first search, and count searches only below.
+    { wait = [[_G.asked("raw.githubusercontent.com") >= 1]] },
     { input = "<Esc>" },
     { wait = [[vim.fn.mode() == "n"]] },
     { keys = ":Reposcope filter light<CR>", note = "spotlight and prism (description)" },
@@ -52,7 +55,9 @@ return {
     { input = "torch" },
     { wait = [[_G.typed("keywords", "torch")]] },
     { input = "<CR>", note = "another search" },
-    { wait = [[#_G.requests == 2 and #_G.list() == #_G.fixture]] },
+    -- Two steps, so a red run names which one is missing.
+    { wait = [[_G.asked("/search/repositories?q=") == 2]], note = "the second search was sent" },
+    { wait = [[#_G.list() == #_G.fixture]], note = "and its results fill the list" },
     { input = "<Esc>" },
     { wait = [[vim.fn.mode() == "n"]] },
     { lua = [[require("reposcope.config").options.provider = "gitlab"]], note = "another provider is active" },
