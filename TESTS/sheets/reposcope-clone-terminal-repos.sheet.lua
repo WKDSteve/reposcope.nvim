@@ -20,9 +20,8 @@ return {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_hosted.lua")
       -- the panel asks again every 15 s by itself: not while this sheet runs, so only the event can redraw it
-      require("terminal.repos.panel").REFRESH_MS = 3600000
       vim.env.TMUX, vim.env.TMUX_PANE, vim.env.WEZTERM_PANE = nil, nil, nil
-      require("terminal").setup({})
+      require("terminal").setup({ repos = { refresh_ms = 3600000 } })
       _G.shown = function(name) return _G.has_row("terminal-repos", name) end
       _G.setup({ readme_precache_count = 0, clone = { std_dir = _G.repos_dir, type = "git" } })]],
       note = "alpha in the clone folder, bob/lantern on the local host; terminal.nvim set up",
