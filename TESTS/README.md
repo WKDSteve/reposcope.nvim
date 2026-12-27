@@ -168,6 +168,7 @@ each file in its own nvim (`isolated = "file"`).
 | `ui_config_spec.lua` | `reposcope.ui.config`, the shared layout/theme singleton every `*_config` module derives its own geometry from: `recompute()`'s editor-size math, `update_layout()`'s width/height pin that survives a later `recompute()` while its own col/row override does not, and `update_theme()`'s dark/light/custom/invalid branches |
 | `init_spec.lua` | `setup()` with each optional step switched off, and a real `open_ui()`/`close_ui()` round trip |
 | `ui_lifecycle_spec.lua` | what is left on screen when something happens at the wrong moment: an answer after the close, a second start or close, an editor too small, a resize, a list that is gone or shorter than the selection |
+| `session_restore_fields_spec.lua` | `session restore` with the UI open shows the fields of the session |
 | `prompt_input_line_spec.lua` | a prompt field gets its input line back after `dd` or a joining `<BS>` |
 | `prompt_field_cursor_spec.lua` | going back to a prompt field puts the cursor behind its text |
 | `readme_editor_unmodified_spec.lua` | the buffer the README editor fills is not marked as modified |

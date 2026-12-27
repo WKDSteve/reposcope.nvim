@@ -101,7 +101,19 @@ function M.restore()
 
   if type(data.provider) == "string" and data.provider ~= "" then config.options.provider = data.provider end
 
-  if type(data.fields) == "table" then prompt_config.set_fields(data.fields) end
+  if type(data.fields) == "table" then
+    local shown = table.concat(prompt_config.get_fields(), " ")
+    prompt_config.set_fields(data.fields)
+    -- An open prompt has the windows of the fields before: what is typed into one that is no field any more would be
+    -- left out of the search, so the UI is built again.
+    if
+      table.concat(prompt_config.get_fields(), " ") ~= shown and not require("reposcope.state.ui.ui_state").is_closed()
+    then
+      local ui = require("reposcope.init")
+      ui.close_ui()
+      ui.open_ui()
+    end
+  end
 
   if type(data.input) == "table" then
     -- Every input field, not only the saved ones (a field typed into after
