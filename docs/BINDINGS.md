@@ -99,6 +99,7 @@ whenever it opens/closes.
 | `q`           | n    | [`ui/actions/readme_viewer.lua`](../lua/reposcope/ui/actions/readme_viewer.lua) (`nvim_buf_set_keymap`) | Closes the README viewer, restores prompt autocmds + prompt keymaps |
 | `q`, `<Esc>`  | n    | [`utils/stats.lua`](../lua/reposcope/utils/stats.lua) | Closes the stats popup buffer/window                        |
 | `q`, `<Esc>`  | n    | [`ui/actions/help_view.lua`](../lua/reposcope/ui/actions/help_view.lua) (via `ui.kit`'s `nice_quit`) | Closes the `?` keymap cheatsheet |
+| `q`, `<Esc>`  | n    | [`ui/actions/favorites_view.lua`](../lua/reposcope/ui/actions/favorites_view.lua) (`ui.kit`'s viewer) | Closes the `:Reposcope favorites` popup |
 The multi-repo git dashboard's own component-local keys (`m`/`M`/`p`/`P`/`f`/
 `gp`/`gP`/`gf`/`gu`/`S`/`L`/`s`/`r`/`R`/`y`/`?`) moved along with the feature
 itself to gitsuite.nvim's `:Git dashboard` — see that plugin's
