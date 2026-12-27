@@ -52,6 +52,9 @@ function M.load_ui_after_fetch()
     reset_selected_line()
     display_repositories()
 
+    -- No results: the list closed itself and said so, there is no row to read a README for.
+    if #(repository_cache_get().items or {}) == 0 then return end
+
     -- Defer README trigger slightly to ensure list is visible
     defer_fn(function()
       if ui_state.is_closed() then return end

@@ -89,6 +89,15 @@ return function(H)
       H.eq(#messages, 0, "closing while a README is due raises no error popup: " .. table.concat(messages, " | "))
     end)
 
+    case(function()
+      init.open_ui()
+      cache.set({ total_count = 0, items = {} }, true)
+      require("reposcope.controllers.repository_ui_loader").load_ui_after_fetch()
+      settle()
+      H.eq(#messages, 1, "a search without results says so once: " .. table.concat(messages, " | "))
+      H.contains(messages[1], "No repositories found", "and nothing about a list that is not there")
+    end)
+
     ---------------------------------------------------------------------------
     -- Starting twice, closing twice
     ---------------------------------------------------------------------------
