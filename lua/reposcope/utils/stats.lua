@@ -126,6 +126,9 @@ end
 function M.calculate_extended_stats()
   local file_path = get_option("logfile_path")
 
+  -- No log yet is a fresh install (or `metrics = false`, the default, which never writes one): nothing to report.
+  if file_path and not (vim.uv or vim.loop).fs_stat(file_path) then return 0, "N/A" end
+
   if not file_path or not is_readable_file(file_path) then
     notify("[reposcope] File not readable or does not exist: " .. tostring(file_path), 4)
     return 0, "N/A"

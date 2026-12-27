@@ -335,11 +335,22 @@ return function(H)
     end)
 
     vim.fn.delete(log_path)
-    with_stats(function(stats)
-      local average, frequent = stats.calculate_extended_stats()
+    local notes = {}
+    H.with_stubs({
+      ["reposcope.utils.debug"] = { notify = function(message) notes[#notes + 1] = message end },
+      ["reposcope.config"] = {
+        options = { metrics = false },
+        get_option = function(key)
+          if key == "logfile_path" then return log_path end
+          return nil
+        end,
+      },
+    }, { "reposcope.utils.stats", "reposcope.utils.metrics" }, function()
+      local average, frequent = require("reposcope.utils.stats").calculate_extended_stats()
       H.eq(average, 0, "with no log file the average is zero")
       H.eq(frequent, "N/A", "and there is no most-frequent query")
     end)
+    H.eq(#notes, 0, "a log that was never written is no error: " .. table.concat(notes, "\n"))
 
     vim.fn.writefile({ "{not json" }, log_path)
     with_stats(function(stats)
