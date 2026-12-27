@@ -217,6 +217,9 @@ Inside the Reposcope UI:
 | `<C-p>`     | Draw the README's image over the preview (images.nvim) |
 | `<C-f>`     | Toggle favorite for the selected repository          |
 | `?`         | Show the keymap cheatsheet (normal mode only)        |
+| `<BS>`      | Delete a character (not at column 0 of the keywords field) |
+
+In the README viewer `q` closes it.
 
 In the list, preview and background windows, `<C-w>` in normal mode closes
 the UI; in the prompt fields it moves to the next field (the default
