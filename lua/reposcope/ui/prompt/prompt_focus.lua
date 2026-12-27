@@ -76,7 +76,9 @@ function M.focus_field_index(index)
 
   current_index = index
   nvim_set_current_win(win)
-  nvim_win_set_cursor(win, { 2, 0 })
+  -- Behind the text, as `focus_first_input` does: typing continues what is there instead of landing in front of it.
+  local line = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 1, 2, false)[1] or ""
+  nvim_win_set_cursor(win, { 2, #line })
 end
 
 ---Focuses a prompt field by its name, only if it is focusable
