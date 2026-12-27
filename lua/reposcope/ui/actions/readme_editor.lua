@@ -93,6 +93,8 @@ function M.open_editor()
   vim.bo[buf].modifiable = true
   vim.bo[buf].readonly = false
   --vim.bo[buf].buftype = ""
+  -- Filled, not edited: a modified buffer the user never touched would hold up `:qa`, and `:wqa` fails on its name.
+  vim.bo[buf].modified = false
 end
 
 return M
