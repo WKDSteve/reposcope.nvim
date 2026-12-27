@@ -38,6 +38,21 @@ local function get_active_prompt_field()
   return nil
 end
 
+---@private
+---@internal
+---Gives a prompt buffer its input line back. `dd` or `ggdG` take it away, and `<BS>` in front of its first character
+---joins it to the title line; what is typed there is never read. What is left of the text moves down again.
+---@param buf integer
+---@return nil
+local function restore_input_line(buf)
+  if nvim_buf_line_count(buf) >= 2 then return end
+  local rest = vim.trim(nvim_buf_get_lines(buf, 0, 1, false)[1] or "")
+  pcall(vim.cmd, "undojoin") -- one `u` takes back the deletion and this repair together
+  api.nvim_buf_set_lines(buf, 1, 1, false, { rest })
+  api.nvim_buf_set_text(buf, 0, 0, 0, #api.nvim_buf_get_lines(buf, 0, 1, false)[1], { " " })
+  pcall(nvim_win_set_cursor, 0, { 2, #rest })
+end
+
 ---Autocommands for prompt behavior
 ---@return nil
 function M.setup_autocmds()
@@ -52,6 +67,8 @@ function M.setup_autocmds()
     local buf = nvim_get_current_buf()
     local field = get_active_prompt_field()
     if not field then return end
+
+    if field ~= "prefix" then restore_input_line(buf) end
 
     local lines = nvim_buf_get_lines(buf, 1, 2, false)
     local input = (lines[1] or ""):gsub("^%s*(.-)%s*$", "%1")
