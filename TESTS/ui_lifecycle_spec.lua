@@ -215,6 +215,18 @@ return function(H)
       vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "" })
       vim.api.nvim_exec_autocmds("TextChangedI", { buffer = buf })
     end)
+
+    -- A burst of <BS> (a held key, a slow link) must stop at column 0 of the input line, not delete it.
+    case(function()
+      init.open_ui()
+      vim.api.nvim_set_current_win(ui_state.windows.prompt.keywords)
+      local buf = ui_state.buffers.prompt.keywords
+      vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "q" })
+      vim.api.nvim_win_set_cursor(ui_state.windows.prompt.keywords, { 2, 0 })
+      vim.api.nvim_feedkeys(vim.keycode("A<BS><BS><BS>"), "xt", false)
+      H.eq(vim.api.nvim_buf_line_count(buf), 2, "the title line and the input line are still two")
+      H.eq(vim.api.nvim_buf_get_lines(buf, 1, 2, false)[1], "", "and the text is gone")
+    end)
   end)
 
   popup.deliver = real_deliver

@@ -183,7 +183,9 @@ local prompt_keymap_actions = {
       then
         notify("[reposcope] Backspace disabled in column 0 of line 2", 2)
       else
-        nvim_feedkeys(nvim_replace_termcodes("<BS>", true, false, true), "n", false)
+        -- "i": in front of what is already typed ahead, so a burst of <BS> (a held key) is checked against the
+        -- cursor the one before left, not against a cursor that has not moved yet.
+        nvim_feedkeys(nvim_replace_termcodes("<BS>", true, false, true), "ni", false)
       end
     end,
   },
