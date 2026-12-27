@@ -13,7 +13,7 @@ _G.fake = _G.stand_ins({ "curl" })
 local system = vim.system
 ---@diagnostic disable-next-line: duplicate-set-field
 vim.system = function(cmd, ...)
-  local at = cmd[1] == "curl" and vim.fn.index(cmd, "-o") or -1
+  local at = (cmd[1] or ""):match("[^/\\]*$"):match("^[^.]*") == "curl" and vim.fn.index(cmd, "-o") or -1
   if at >= 0 then
     local file = assert(io.open(cmd[at + 2], "wb"))
     file:write("PK\5\6" .. ("\0"):rep(18))
