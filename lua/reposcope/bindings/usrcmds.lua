@@ -39,6 +39,7 @@ end
 ---@class ReposcopeSubcommand
 ---@field desc string Short description shown in the usage listing
 ---@field run fun(args: string[]): nil Handler receiving the arguments after the subcommand
+---@field free? boolean The handler takes any number of words (without it, surplus words are refused)
 ---@field complete? fun(arglead: string): string[] Optional argument completion
 ---@field arg_name? string Name of the argument in the option float (default "arg"; only with `complete`)
 ---@field arg_desc? string One line for the option float: what the argument `complete` serves is (required with `complete`)
@@ -65,6 +66,7 @@ local subcommands = {
   prompt = {
     desc = "Reload visible prompt fields (e.g. :Reposcope prompt prefix keywords)",
     run = function(args) reload_prompt(args) end,
+    free = true,
     arg_desc = "Prompt fields to show (default: keywords owner language)",
     arg_name = "fields",
     complete = function()
@@ -82,6 +84,7 @@ local subcommands = {
   filter = {
     desc = "Filter the repository list by substring (no args resets the list)",
     run = function(args) apply_filter(table.concat(args, " ")) end,
+    free = true,
     arg_desc = "Substring of owner/name: description (omit to reset)",
     arg_name = "text",
     -- Completes against all results of the search, which is what a filter
@@ -295,6 +298,8 @@ local function build_routes()
       path = { name },
       args = args,
       desc = entry.desc,
+      -- A word no argument takes is refused instead of dropped: `favorites clear one` must not forget them all.
+      strict = not entry.free,
       run = function(ctx)
         local fargs = {}
         if args and ctx.args[args[1].name] ~= nil then fargs[1] = ctx.args[args[1].name] end
