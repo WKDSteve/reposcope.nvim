@@ -14,8 +14,9 @@ return function(H)
     ["reposcope.ui.list.list_window"] = { open_window = function() return true end },
     ["reposcope.ui.list.list_manager"] = { show_list = function(lines) shown[#shown + 1] = lines end },
     ["reposcope.cache.repository_cache"] = { get_list = function() return repositories.list end },
+    ["reposcope.ui.list.list_config"] = { width = 40 },
     ["reposcope.utils.debug"] = { notify = function() end },
-  }, { "reposcope.ui.list.init" }, function()
+  }, { "reposcope.ui.list.init", "reposcope.ui.list.list_rows" }, function()
     local original_schedule = vim.schedule
     vim.schedule = function(fn) queued[#queued + 1] = fn end
     local ok, err = pcall(require("reposcope.ui.list.init").initialize)
@@ -29,5 +30,13 @@ return function(H)
 
     H.eq(#shown, 1, "drawn once")
     H.eq(shown[1][1], "bob/lantern: the favorite", "what the cache holds then, not the snapshot of the old search")
+
+    -- the cache keeps the whole row: what is drawn again fits the window, as after the search itself
+    local long = "alice/very-long-name: " .. ("a description "):rep(8)
+    repositories.list = { long }
+    queued[1]()
+    H.ok(vim.fn.strdisplaywidth(shown[2][1]) <= 39, "a redrawn row is cut to the list window")
+    H.eq(shown[2][1]:sub(-3), "...", "and says so")
+    H.eq(repositories.list[1], long, "the cache is not changed")
   end)
 end

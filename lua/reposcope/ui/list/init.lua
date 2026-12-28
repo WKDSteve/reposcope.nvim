@@ -11,6 +11,7 @@ local M = {}
 -- UI Components
 local open_window = require("reposcope.ui.list.list_window").open_window
 local show_list = require("reposcope.ui.list.list_manager").show_list
+local fit = require("reposcope.ui.list.list_rows").fit
 -- Cache Management
 local get_list = require("reposcope.cache.repository_cache").get_list
 -- Debugging Utility
@@ -31,7 +32,7 @@ function M.initialize()
   if #get_list()[1] > 1 then
     vim.schedule(function()
       local actual_repo_list = get_list()
-      if #actual_repo_list[1] > 1 then show_list(actual_repo_list) end
+      if #actual_repo_list[1] > 1 then show_list(fit(actual_repo_list)) end
     end)
   end
 end
