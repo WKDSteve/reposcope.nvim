@@ -9,7 +9,7 @@
   dependencies = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   event = "VeryLazy",
   config = function()
-    require("reposcope.init").setup({})
+    require("reposcope").setup({})
   end,
 }
 ```
@@ -23,7 +23,7 @@ use {
   requires = { "WKDSteve/lib.nvim", "WKDSteve/ui.nvim" },
   event = "VeryLazy",
   config = function()
-    require("reposcope.init").setup({})
+    require("reposcope").setup({})
   end,
 }
 ```

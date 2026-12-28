@@ -28,7 +28,7 @@ return function(H)
     end
 
     H.with_stubs({
-      ["reposcope.init"] = {
+      ["reposcope"] = {
         open_ui = record("open_ui"),
         close_ui = record("close_ui"),
         setup = function() end,

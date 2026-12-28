@@ -7,7 +7,7 @@ return function(H)
   local prompt_state = require("reposcope.state.ui.prompt_state")
   local session = require("reposcope.state.session_state")
   local ui_state = require("reposcope.state.ui.ui_state")
-  local init = require("reposcope.init")
+  local init = require("reposcope")
 
   local saved_fields = vim.deepcopy(prompt_config.get_fields())
   local saved_input = vim.deepcopy(prompt_state.input)

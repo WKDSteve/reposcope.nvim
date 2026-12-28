@@ -64,7 +64,7 @@ function M.check()
   if not (has_lib and has_ui) then return end
 
   -- Module Load Check
-  if pcall(require, "reposcope.init") then
+  if pcall(require, "reposcope") then
     health.ok("Core Reposcope modules loaded")
   else
     health.error("Failed to load core modules", { "Reinstall reposcope.nvim" })

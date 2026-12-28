@@ -307,7 +307,7 @@ return function(H)
         get_available_fields = function() return {} end,
         recompute = function() end,
       },
-      ["reposcope.init"] = {
+      ["reposcope"] = {
         close_ui = function() env.closed = env.closed + 1 end,
         open_ui = function() env.opened = env.opened + 1 end,
       },

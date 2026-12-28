@@ -6,7 +6,7 @@ return function(H)
   local config = require("reposcope.config")
   local ui_state = require("reposcope.state.ui.ui_state")
   local prompt_config = require("reposcope.ui.prompt.prompt_config")
-  local init = require("reposcope.init")
+  local init = require("reposcope")
   local cache = require("reposcope.cache.repository_cache")
   local readme_cache = require("reposcope.cache.readme_cache")
   local provider_controller = require("reposcope.controllers.provider_controller")
@@ -223,6 +223,25 @@ return function(H)
       end
       vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "" })
       vim.api.nvim_exec_autocmds("TextChangedI", { buffer = buf })
+    end)
+
+    -- The file has two names for `require`. A second run of it would say the UI is closed while it is open, and the
+    -- next start would open a second set of windows over the first.
+    case(function(before)
+      for _, names in ipairs({ { "reposcope", "reposcope.init" }, { "reposcope.init", "reposcope" } }) do
+        package.loaded["reposcope"], package.loaded["reposcope.init"] = nil, nil
+        local one = require(names[1])
+        one.open_ui()
+        local open = windows()
+        local other = require(names[2])
+        H.ok(one == other, names[2] .. " is the module that " .. names[1] .. " is")
+        H.falsy(ui_state.is_closed(), "and the UI is still known to be open")
+        other.open_ui()
+        H.eq(windows(), open, "so a second start opens nothing")
+        other.close_ui()
+        settle()
+        H.eq(windows(), before, "and a close leaves nothing behind")
+      end
     end)
 
     -- A burst of <BS> (a held key, a slow link) must stop at column 0 of the input line, not delete it.

@@ -352,7 +352,7 @@ function M.set_close_ui_keymaps()
   map_over_bufs(
     "n",
     "<Esc>",
-    function() require("reposcope.init").close_ui() end,
+    function() require("reposcope").close_ui() end,
     buffers,
     { silent = true, desc = "close the UI" },
     "reposcope_ui"
@@ -372,7 +372,7 @@ function M.set_close_ui_keymaps()
   map_over_bufs(
     "n",
     "<C-w>",
-    function() require("reposcope.init").close_ui() end,
+    function() require("reposcope").close_ui() end,
     buffers,
     { silent = true, desc = "Close Reposcope" },
     "reposcope_ui"
@@ -447,7 +447,7 @@ function M.set_user_keymaps(map_cfg, opts)
   ---@return fun(): nil
   local function ui(what, fn_name)
     return function()
-      local ok, err = pcall(function() require("reposcope.init")[fn_name]() end)
+      local ok, err = pcall(function() require("reposcope")[fn_name]() end)
       if not ok then notify(("Error while %sing Reposcope: %s"):format(what, err), 4) end
     end
   end

@@ -6,7 +6,7 @@ return function(H)
   local prompt_config = require("reposcope.ui.prompt.prompt_config")
   local focus = require("reposcope.ui.prompt.prompt_focus")
   local ui_state = require("reposcope.state.ui.ui_state")
-  local init = require("reposcope.init")
+  local init = require("reposcope")
 
   local saved_fields = vim.deepcopy(prompt_config.get_fields())
   local ok, err = pcall(function()

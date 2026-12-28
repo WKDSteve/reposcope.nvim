@@ -180,7 +180,7 @@ return function(H)
     -- So does another provider in setup(), which drops the results ------------
     with_search(function(m)
       m.narrowed()
-      require("reposcope.init").setup({ provider = "gitlab", keymaps = false, hover = false })
+      require("reposcope").setup({ provider = "gitlab", keymaps = false, hover = false })
       H.eq(m.view(), "||relevance", "results, filter and sort mode are gone together")
     end)
 

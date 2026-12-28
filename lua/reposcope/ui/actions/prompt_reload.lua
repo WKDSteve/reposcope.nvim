@@ -32,8 +32,8 @@ function M.reload_prompt(fields)
   -- reopen, i.e. to get off the current tick, not to be tuned. A config key
   -- here would invite someone to lower it to 0 and get a reopen that races
   -- the close it is waiting for.
-  pcall(require("reposcope.init").close_ui)
-  vim.defer_fn(function() pcall(require("reposcope.init").open_ui) end, 80)
+  pcall(require("reposcope").close_ui)
+  vim.defer_fn(function() pcall(require("reposcope").open_ui) end, 80)
 end
 
 return M

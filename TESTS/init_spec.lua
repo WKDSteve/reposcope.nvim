@@ -47,7 +47,7 @@ return function(H)
           return true
         end,
       },
-    }, { "reposcope.init" }, function() fn(require("reposcope.init"), env) end)
+    }, { "reposcope", "reposcope.init" }, function() fn(require("reposcope"), env) end)
   end
 
   with_init(function(init, env)
@@ -100,7 +100,7 @@ return function(H)
       local windows_before = #vim.api.nvim_list_wins()
       local caller_win = vim.api.nvim_get_current_win()
 
-      local init = require("reposcope.init")
+      local init = require("reposcope")
       init.open_ui()
 
       -- Where the user was is remembered, so closing can put them back.
@@ -181,7 +181,7 @@ return function(H)
 
     local ok, err = pcall(function()
       config.setup({ prompt_fields = { "prefix", "keywords", "owner" } })
-      local init = require("reposcope.init")
+      local init = require("reposcope")
       prompt_state.set_field_text("keywords", "lantern")
 
       init.open_ui()
@@ -205,7 +205,7 @@ return function(H)
     end)
 
     pcall(vim.cmd, "stopinsert")
-    pcall(require("reposcope.init").close_ui)
+    pcall(require("reposcope").close_ui)
     prompt_state.set_field_text("keywords", "")
     ui_state.reset()
     prompt_config.set_fields(saved_fields)

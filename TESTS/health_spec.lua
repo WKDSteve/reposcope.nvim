@@ -52,7 +52,7 @@ return function(H)
       },
       -- lib.nvim's command composer is deliberately NOT stubbed: `usrcmds.lua`
       -- registers its routes through it at load time, and `health.lua`'s very
-      -- first check is `pcall(require, "reposcope.init")`, which pulls that
+      -- first check is `pcall(require, "reposcope")`, which pulls that
       -- file in. A partial double there turns the whole check into "Failed to
       -- load core modules" -- which is exactly the failure this spec would
       -- then be asserting against. Its own `checkhealth` report simply lands

@@ -109,7 +109,7 @@ function M.restore()
     if
       table.concat(prompt_config.get_fields(), " ") ~= shown and not require("reposcope.state.ui.ui_state").is_closed()
     then
-      local ui = require("reposcope.init")
+      local ui = require("reposcope")
       ui.close_ui()
       ui.open_ui()
     end

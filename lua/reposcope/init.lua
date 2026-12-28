@@ -218,4 +218,9 @@ function M.setup_ui_close() ui_autocmds.setup_ui_close(M.close_ui) end
 ---@return nil
 function M.remove_ui_autocmd() ui_autocmds.remove_ui_autocmd() end
 
+-- One module under both of its names: `require("reposcope.init")` would run this file a second time, and with the UI
+-- open that says it is closed (`set_closed` above).
+package.loaded["reposcope"] = M
+package.loaded["reposcope.init"] = M
+
 return M

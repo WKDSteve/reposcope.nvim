@@ -21,7 +21,7 @@ return function(H)
       forget_favorites_view = function() return false end,
     },
     ["lib.nvim.notify.popup"] = { clear = record("messages_clear") },
-    ["reposcope.init"] = { open_ui = record("start"), close_ui = record("close") },
+    ["reposcope"] = { open_ui = record("start"), close_ui = record("close") },
   }
   local registry = "reposcope.bindings.usrcmds"
   local saved = { [registry] = package.loaded[registry] }

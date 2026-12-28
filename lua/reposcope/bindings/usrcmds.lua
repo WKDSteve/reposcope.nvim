@@ -50,7 +50,7 @@ local subcommands = {
   start = {
     desc = "Open the Reposcope UI",
     run = function()
-      local ok, err = pcall(function() require("reposcope.init").open_ui() end)
+      local ok, err = pcall(function() require("reposcope").open_ui() end)
       if not ok then notify("Error while opening reposcope: " .. err, 4) end
     end,
   },
@@ -58,7 +58,7 @@ local subcommands = {
   close = {
     desc = "Close all Reposcope windows and buffers",
     run = function()
-      local ok, err = pcall(function() require("reposcope.init").close_ui() end)
+      local ok, err = pcall(function() require("reposcope").close_ui() end)
       if not ok then notify("Error while closing reposcope: " .. err, 4) end
     end,
   },
