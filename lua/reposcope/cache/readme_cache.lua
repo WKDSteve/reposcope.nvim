@@ -60,12 +60,17 @@ local function _get_key(owner, repo_name, scope) return (scope or _get_scope()) 
 ---separator, but "the server would never send that" is the assumption a cache
 ---directory should not be resting on: a hostile or compromised host answering
 ---with `..` or `a/../../b` would otherwise write outside the cache. Anything
----that is not a plain name character becomes an underscore, and a segment that
+---that is not a plain name character is replaced (see `exact`), and a segment that
 ---is only dots is refused outright.
 ---@param part string
+---@param exact? boolean Keep distinct names distinct (owner and repository).
 ---@return string
-local function _safe_segment(part)
-  local cleaned = tostring(part or ""):gsub("[^%w%._%-]", "_")
+local function _safe_segment(part, exact)
+  -- With `exact` each other byte is spelled out, so `group/sub` and `group_sub` do not share a file.
+  local cleaned = tostring(part or ""):gsub(
+    "[^%w%._%-]",
+    function(c) return exact and ("~%02x"):format(c:byte()) or "_" end
+  )
   if cleaned == "" or cleaned:match("^%.+$") then return "_" end
   return cleaned
 end
@@ -84,9 +89,9 @@ local function _get_file_path(owner, repo_name, scope)
     .. "/"
     .. _safe_segment(scope or _get_scope())
     .. "__"
-    .. _safe_segment(owner)
+    .. _safe_segment(owner, true)
     .. "__"
-    .. _safe_segment(repo_name)
+    .. _safe_segment(repo_name, true)
     .. ".md"
 end
 

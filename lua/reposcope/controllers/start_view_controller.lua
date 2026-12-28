@@ -56,7 +56,11 @@ function M.show_favorites_if_any()
   local items = {}
   for i, fav in ipairs(favorites) do
     items[i] = to_repository(fav)
-    if fav.readme then readme_cache.set_ram(fav.owner, fav.name, fav.readme, source.cache_scope(items[i])) end
+    local scope = source.cache_scope(items[i])
+    -- The snapshot is from the day of favoriting: it must not hide a README that was fetched since.
+    if fav.readme and not readme_cache.get(fav.owner, fav.name, scope) then
+      readme_cache.set_ram(fav.owner, fav.name, fav.readme, scope)
+    end
   end
 
   repository_cache.set({ total_count = #items, items = items }, true)

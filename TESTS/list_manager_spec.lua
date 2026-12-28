@@ -16,6 +16,7 @@ return function(H)
   local notes = {}
   local scheduled_errors = {}
   local injected = {}
+  local selected, previewed
 
   local original_schedule = vim.schedule
   vim.schedule = function(fn)
@@ -33,10 +34,11 @@ return function(H)
       },
       ["reposcope.ui.preview.preview_manager"] = {
         inject_content = function(_, lines) injected[#injected + 1] = lines end,
-        update_preview = function() end,
+        update_preview = function(o, r, s) previewed = { o, r, s } end,
       },
       ["reposcope.ui.preview.preview_config"] = { width = 60 },
-      ["reposcope.cache.repository_cache"] = { get_selected = function() return nil end },
+      ["reposcope.cache.repository_cache"] = { get_selected = function() return selected end },
+      ["reposcope.providers.source"] = { cache_scope = function(repo) return repo.reposcope_source end },
       ["reposcope.utils.debug"] = {
         notify = function(msg) notes[#notes + 1] = msg end,
         is_dev_mode = function() return false end,
@@ -59,6 +61,15 @@ return function(H)
       H.eq(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1], "owner/repo", "the buffer holds the new lines")
 
       vim.api.nvim_buf_delete(buf, { force = true })
+
+      -- The preview reads the README of the selected row's own forge
+      local buf_other = vim.api.nvim_create_buf(false, true)
+      ui_state.buffers.list = buf_other
+      selected = { owner = { login = "o" }, name = "r", reposcope_source = "gitlab" }
+      list_manager.update_list({ "o/r" })
+      H.eq(previewed and previewed[3], "gitlab", "with the scope of its source, not the active provider's")
+      selected, highlight_calls = nil, 1
+      vim.api.nvim_buf_delete(buf_other, { force = true })
 
       -----------------------------------------------------------------------
       -- The UI closes (buffer deleted) before the scheduled write runs (LUA-13)

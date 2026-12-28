@@ -50,9 +50,14 @@ return function(H)
       -- what makes traversal impossible is that every *separator* is. The
       -- result is one flat filename that happens to contain dots.
       local traversal = cache.file_path("../../etc", "passwd")
-      H.eq(traversal, cache_dir .. "/github__.._.._etc__passwd.md", "the separators are gone, the dots are inert")
+      H.eq(traversal, cache_dir .. "/github__..~2f..~2fetc__passwd.md", "the separators are gone, the dots are inert")
       H.eq(traversal:sub(1, #cache_dir + 1), cache_dir .. "/", "so the path still starts inside the cache directory")
       H.excludes(traversal:sub(#cache_dir + 2), "/", "and the remainder is a single name, with no further segment")
+
+      H.ok(
+        cache.file_path("group/sub", "p") ~= cache.file_path("group_sub", "p"),
+        "a GitLab subgroup and a namespace with an underscore keep files of their own"
+      )
 
       H.eq(cache.file_path("..", "r"), cache_dir .. "/github_____r.md", "a segment of only dots is refused outright")
       H.eq(cache.file_path("", "r"), cache_dir .. "/github_____r.md", "so is an empty one")

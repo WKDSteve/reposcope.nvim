@@ -105,7 +105,11 @@ function M.update_list(lines)
     if selected_repo and selected_repo.name and selected_repo.owner and selected_repo.owner.login then
       vim.schedule(
         function()
-          require("reposcope.ui.preview.preview_manager").update_preview(selected_repo.owner.login, selected_repo.name)
+          require("reposcope.ui.preview.preview_manager").update_preview(
+            selected_repo.owner.login,
+            selected_repo.name,
+            require("reposcope.providers.source").cache_scope(selected_repo)
+          )
         end
       )
     else

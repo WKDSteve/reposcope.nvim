@@ -256,6 +256,7 @@ return function(H)
           set = function(response, is_original) env.cached = { response = response, is_original = is_original } end,
         },
         ["reposcope.cache.readme_cache"] = {
+          get = function(_, r) return env.cached_readmes and env.cached_readmes[r] end,
           set_ram = function(o, r, c) env.warmed[#env.warmed + 1] = { owner = o, repo = r, content = c } end,
         },
         ["reposcope.controllers.list_controller"] = {
@@ -315,6 +316,12 @@ return function(H)
     H.eq(env.displayed, 1, "the list is drawn once")
     H.eq(env.readme_fetches, 1, "and the preview is primed for the first entry")
     H.contains(env.notes[#env.notes], "Showing 2 favorites", "the user is told how many, in the plural")
+  end)
+
+  with_start_view({ { owner = "o", name = "r", readme = "# Old" } }, function(controller, env)
+    env.cached_readmes = { r = "# Fetched since" }
+    controller.show_favorites_if_any()
+    H.eq(#env.warmed, 0, "a README fetched since is not overwritten by the snapshot")
   end)
 
   with_start_view({ { owner = "o", name = "r" } }, function(controller, env)
