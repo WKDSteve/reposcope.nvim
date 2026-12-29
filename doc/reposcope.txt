@@ -88,6 +88,10 @@ Further options, with their defaults:
     keymap_opts = { silent = true, noremap = true, nowait = false }, -- of keymaps.open/close
     favorite_mark = "\u{2605} ",   -- drawn before a favorited row; "" hides it
     log_max = 1000,                -- entries kept in the request log
+    readme_viewer = { border = nil }, -- a border |nvim_open_win()| takes; unset:
+                                   -- single, until 'winborder' is set
+    stats = { border = nil },      -- the same for `:Reposcope stats`;
+                                   -- unset: rounded, until 'winborder' is set
     providers = {                  -- see |reposcope-own-instances|
       github = { base_url = "", send_token = false },
       gitlab = { base_url = "", send_token = false },

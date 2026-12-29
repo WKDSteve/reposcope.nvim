@@ -81,13 +81,21 @@ local function is_list(t)
 end
 
 ---@private
+---The known keys: the defaults, and the options that have none (unset means something of its own there).
+---The values only stand for the keys.
+local KNOWN = vim.tbl_deep_extend("force", {}, defaults, {
+  readme_viewer = { border = "" },
+  stats = { border = "" },
+})
+
+---@private
 ---Recursively drops any key not present in `ref` and records its full
 ---dotted path (e.g. "clone.tyep", not just "tyep") in `unknown`. Runs on the
 ---raw user `opts` BEFORE the merge into `defaults` (ERR-50) -- once
 ---`vim.tbl_deep_extend` has run, a typo'd key is indistinguishable from a
 ---legitimate one that merely isn't read anywhere, so validation has to see
----`opts` on its own. `defaults` (i.e. DEFAULTS.lua) is used as the known-keys
----table directly, rather than a hand-maintained list beside it, so the two
+---`opts` on its own. `KNOWN`, built from `defaults` (i.e. DEFAULTS.lua), is the
+---known-keys table, rather than a hand-maintained list beside it, so the two
 ---can never drift apart.
 ---@param opts table
 ---@param ref table
@@ -112,6 +120,39 @@ local function sanitize_opts(opts, ref, path, unknown)
 end
 
 ---@private
+---True for a border of the shape `nvim_open_win` takes: a style name this Neovim knows (it completes them for
+---'winborder', "bold" is newer than the others), or a list of 1, 2, 4 or 8 pieces, each a character or
+---`{ char, hl_group }`. A character is empty or one cell wide, and a corner is only empty next to an empty edge:
+---`nvim_open_win` raises on anything else, after `setup()`.
+---@param v any
+---@return boolean
+local function is_border(v)
+  if type(v) == "string" then
+    return v == ""
+      or vim.list_contains({ "none", "single", "double", "rounded", "solid", "shadow" }, v)
+      or vim.list_contains(vim.fn.getcompletion("set winborder=", "cmdline"), v)
+  end
+  if type(v) ~= "table" or not is_list(v) or not vim.list_contains({ 1, 2, 4, 8 }, #v) then return false end
+  local chars = {}
+  for i, piece in ipairs(v) do
+    local char, hl = piece, nil
+    if type(piece) == "table" then
+      if not is_list(piece) or #piece > 2 then return false end
+      char, hl = piece[1], piece[2]
+    end
+    if type(char) ~= "string" or vim.api.nvim_strwidth(char) > 1 then return false end
+    if hl ~= nil and type(hl) ~= "string" and not (type(hl) == "number" and hl % 1 == 0) then return false end
+    chars[i] = char
+  end
+  -- The pieces repeat round the frame from the top-left corner: 1, 3, 5 and 7 are the corners.
+  local function at(i) return chars[(i - 1) % #chars + 1] end
+  for corner = 1, 7, 2 do
+    if at(corner) == "" and at(corner + 7) ~= "" and at(corner + 1) ~= "" then return false end
+  end
+  return true
+end
+
+---@private
 ---Expected Lua type of the scalar options that code reads without a guard.
 ---`readme_precache_count` and `log_max` are left out on purpose: `:checkhealth`
 ---reports a wrong type there itself.
@@ -127,6 +168,8 @@ local OPTION_TYPES = {
   notify_messages = "boolean",
   prompt_prefix_symbol = "string",
   keymap_opts = "table",
+  readme_viewer = "table",
+  stats = "table",
 }
 
 ---@private
@@ -149,6 +192,17 @@ local function validate_option_types(clean)
     if type(value) ~= "boolean" then
       wrong[#wrong + 1] = ("keymap_opts.%s (expected boolean, got %s)"):format(name, type(value))
       clean.keymap_opts[name] = nil
+    end
+  end
+  -- `nvim_open_win` raises on a border it does not know, and the window would not open.
+  for _, name in ipairs({ "readme_viewer", "stats" }) do
+    local group = clean[name]
+    if group and group.border ~= nil and not is_border(group.border) then
+      wrong[#wrong + 1] = ("%s.border (expected a border style name or a list of 1, 2, 4 or 8 border pieces, got %s)"):format(
+        name,
+        vim.inspect(group.border)
+      )
+      group.border = nil
     end
   end
   -- The one layout the UI builds. Anything else -- the alias once named "horizontal", "vertical" and "float",
@@ -187,7 +241,7 @@ local cfg = require("lib.lua.config").new(defaults, {
     -- Unknown keys (typos like `resuts_limit`) must be caught against the raw user table and
     -- before the merge, otherwise they vanish into its result with zero diagnostic (ERR-50).
     local unknown = {}
-    local clean_opts = sanitize_opts(opts, defaults, "", unknown)
+    local clean_opts = sanitize_opts(opts, KNOWN, "", unknown)
     if #unknown > 0 then
       table.sort(unknown)
       local message = "[reposcope] Ignoring unknown config option(s), check for typos: " .. table.concat(unknown, ", ")
