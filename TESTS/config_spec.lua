@@ -126,13 +126,28 @@ return function(H)
         config.setup({})
         H.eq(config.get_option(name).border, default, name .. ".border: the default")
         local pieces = { { "+", "Special" }, "-", "+", "|" }
-        for _, border in ipairs({ "none", "", "double", "shadow", { "x" }, pieces }) do
+        for _, border in ipairs({ "none", "", "double", "shadow", { "x" }, { "" }, { "a", "" }, pieces }) do
           said = {}
           config.setup({ [name] = { border = border } })
           H.eq(#said, 0, name .. ".border takes " .. vim.inspect(border))
           H.ok(vim.deep_equal(config.get_option(name).border, border), "and keeps it")
         end
-        local wrong = { "nope", 1, false, {}, { "a", "b", "c" }, { 1 }, { { 1 } }, { a = "x" } }
+        local wrong = {
+          "nope",
+          1,
+          false,
+          {},
+          { "a", "b", "c" },
+          { 1 },
+          { { 1 } },
+          { a = "x" },
+          { "ab" },
+          { "a", "漢" },
+          { { "x", "H", "y" } },
+          { {} },
+          { { "x", true } },
+          { "", "a" },
+        }
         for _, border in ipairs(wrong) do
           said = {}
           config.setup({ [name] = { border = border } })

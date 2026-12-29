@@ -116,7 +116,9 @@ style name (`"none"`, `"single"`, `"double"`, `"rounded"`, `"solid"`,
 pieces, see `:help nvim_open_win()`. `"none"` also drops the title of the
 viewer. `setup()` reports anything else and keeps the default. To follow
 Neovim's own setting, pass a style name from there:
-`border = vim.o.winborder` (empty, its default, means no border).
+`border = vim.o.winborder` (empty, its default, means no border). That
+works for a style name only: a `winborder` that spells out its own characters
+(`"+,-,+,|,..."`) is reported and the default stays; pass those as a list.
 
 ```lua
 require("reposcope").setup({
