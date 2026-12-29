@@ -237,6 +237,18 @@ return function(H)
 
         viewer.close_viewer()
         H.eq(ui_state.buffers.readme_viewer, nil, "closing forgets the buffer")
+
+        if vim.fn.exists("&winborder") == 1 then
+          local winborder, seen = vim.o.winborder, {}
+          for _, option in ipairs({ "", "double" }) do
+            vim.o.winborder = option
+            viewer.open_viewer()
+            seen[#seen + 1] = vim.api.nvim_win_get_config(ui_state.windows.readme_viewer).border[1]
+            viewer.close_viewer()
+          end
+          vim.o.winborder = winborder
+          H.eq(table.concat(seen, " "), "┌ ╔", "the border is ours until 'winborder' is set")
+        end
         H.eq(env.autocmds[#env.autocmds], "setup", "and the prompt autocmds are put back")
 
         -- `:close` instead of `q`: the prompt would stop tracking what is typed.

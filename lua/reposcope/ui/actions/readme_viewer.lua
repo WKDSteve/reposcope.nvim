@@ -117,7 +117,7 @@ local function _open_readme_window(buf)
     col = 0,
     row = 0,
     style = "minimal",
-    border = "single",
+    border = require("lib.nvim.window.border")("single"),
     focusable = true,
     title = "README VIEWER",
     title_pos = "center",

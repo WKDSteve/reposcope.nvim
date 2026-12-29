@@ -256,3 +256,8 @@ remote images are enabled, and the effective download cap.
 > rejected: `opengraph.githubassets.com` allows 100 unauthenticated requests
 > per IP and then answers `429` with `Retry-After: 900`. `readme_precache_count`
 > alone spends 5 of those per search.
+
+## Window borders
+
+The README viewer has a single border, the statistics window a rounded one. Both are defaults: set `'winborder'`
+(Neovim 0.11) and they get that one. The panes of the main window have no border.

@@ -33,6 +33,18 @@ return function(H)
     local on = shown()
     H.excludes(on, "Counting is off", "with metrics on there is no such line")
     H.contains(on, "Successful requests", "only the counters")
+
+    if vim.fn.exists("&winborder") == 1 then
+      local winborder, seen = vim.o.winborder, {}
+      for _, option in ipairs({ "", "double" }) do
+        vim.o.winborder = option
+        stats.show_stats()
+        seen[#seen + 1] = vim.api.nvim_win_get_config(0).border[1]
+        stats.close_stats()
+      end
+      vim.o.winborder = winborder
+      H.eq(table.concat(seen, " "), "╭ ╔", "the border is ours until 'winborder' is set")
+    end
   end)
 
   config.options.metrics = saved
