@@ -47,7 +47,7 @@ end
 local function restore_input_line(buf)
   if nvim_buf_line_count(buf) >= 2 then return end
   local rest = vim.trim(nvim_buf_get_lines(buf, 0, 1, false)[1] or "")
-  pcall(vim.cmd, "undojoin") -- one `u` takes back the deletion and this repair together
+  pcall(function() vim.cmd("undojoin") end) -- one `u` takes back the deletion and this repair together
   api.nvim_buf_set_lines(buf, 1, 1, false, { rest })
   api.nvim_buf_set_text(buf, 0, 0, 0, #api.nvim_buf_get_lines(buf, 0, 1, false)[1], { " " })
   pcall(nvim_win_set_cursor, 0, { 2, #rest })

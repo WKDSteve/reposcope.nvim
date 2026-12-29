@@ -50,10 +50,6 @@ function M.toggle_dev_mode() M.options.dev_mode = not M.options.dev_mode end
 ---@return nil
 function M.set_dev_mode(value) M.options.dev_mode = value end
 
----Sends a notification message with an optional log level.
----@param message string The notification message
----@param level? number Optional vim.log.levels (default: INFO)
----@return nil
 ---Shows a short notice whatever the dev mode: the answer to something the user
 --- did (a favorite added, a list cleared), which `M.notify` at level INFO would
 --- keep to dev mode.

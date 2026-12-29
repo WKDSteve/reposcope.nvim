@@ -120,7 +120,7 @@ local _schedule_readme_fetch_with_counter, get_skipped = debounce_with_counter(f
   local cache = require("reposcope.cache.repository_cache")
   local repo = cache.get_selected and cache.get_selected(true)
   local src = repo and repo.reposcope_source
-  if src and not _source_provider(src) then
+  if repo and src and not _source_provider(src) then
     end_request(uuid)
     return _show_saved_readme(repo)
   end

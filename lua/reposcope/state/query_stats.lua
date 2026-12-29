@@ -98,7 +98,7 @@ end
 ---@return boolean success
 local function _save()
   local path = get_query_stats_path()
-  local safe, kerr = false, "the file could not be read"
+  local safe, kerr = false, "the file could not be read" ---@type boolean, string?
   if not _blind then
     local _
     safe, _, kerr = require("reposcope.utils.may_replace")(path, is_table)
@@ -125,22 +125,26 @@ end
 ---rewritten. A file that is gone or unreadable changes nothing, the memory is the better copy then.
 ---@return table<string, integer>
 local function _refresh()
-  if not _cache then M.load() end
+  local stats = _cache or M.load()
   if _blind then
     local on_disk, unread = read_disk(get_query_stats_path())
     if on_disk then
-      for query, count in pairs(_cache) do
+      for query, count in pairs(stats) do
         on_disk[query] = (tonumber(on_disk[query]) or 0) + count
       end
-      _cache = on_disk
+      stats = on_disk
+      _cache = stats
     end
     _blind = unread
-    return _cache
+    return stats
   end
-  if _unsaved then return _cache end
+  if _unsaved then return stats end
   local on_disk = is_readable_file(get_query_stats_path()) and fs_json.read(get_query_stats_path()) or nil
-  if type(on_disk) == "table" then _cache = on_disk end
-  return _cache
+  if type(on_disk) == "table" then
+    stats = on_disk
+    _cache = stats
+  end
+  return stats
 end
 
 ---Increments the persisted run-count for `query`. No-op for an empty/invalid query.

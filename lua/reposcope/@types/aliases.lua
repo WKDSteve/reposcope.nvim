@@ -22,6 +22,7 @@
 ---| "providers"
 ---| "results_limit"
 ---| "layout"
+---| "favorite_mark"
 ---| "clone"
 ---| "hover"
 ---| "keymaps"

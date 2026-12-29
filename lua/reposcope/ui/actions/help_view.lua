@@ -12,7 +12,7 @@ local M = {}
 
 local kit = require("ui.kit")
 
----@type Ui.Kit.Surface|nil
+---@type Lib.UI.Kit.Surface|nil
 local _surf
 
 ---@return nil

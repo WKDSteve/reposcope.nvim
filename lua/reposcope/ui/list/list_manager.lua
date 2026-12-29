@@ -32,7 +32,7 @@ local preview_config = require("reposcope.ui.preview.preview_config")
 ---current width. Read at call time, not once at `require` (PERF-92):
 ---`preview_config.width` is re-derived on every UI open, and a value frozen
 ---at module load stays wrong for the rest of the session after a resize.
----@return string
+---@return string[]
 local function build_empty_tbl_msg()
   return center_text("No results. Try a different keyword or remove filters.", preview_config.width)
 end

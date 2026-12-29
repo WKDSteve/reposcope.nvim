@@ -63,7 +63,7 @@ local function decodes(raw) return is_favorites(require("lib.nvim.json").decode(
 local function read_disk(path)
   if not is_readable_file(path) then return nil end
   local decoded, err = fs_json.read(path)
-  if is_favorites(decoded) then return next(decoded) and decoded or {} end
+  if decoded and is_favorites(decoded) then return next(decoded) and decoded or {} end
   if tostring(err):find("^read failed") then return nil end
   return nil, err and tostring(err) or "not a list"
 end
@@ -78,7 +78,8 @@ local function _migrate()
   if vim.uv.fs_stat(path) or not is_readable_file(legacy) then return path end
 
   pcall(vim.fn.mkdir, vim.fs.dirname(path), "p")
-  local copied, err = vim.uv.fs_copyfile(legacy, path, { excl = true })
+  local flags = { excl = true } ---@type table
+  local copied, err = vim.uv.fs_copyfile(legacy, path, flags)
   if copied then
     vim.uv.fs_unlink(legacy)
     return path
@@ -110,8 +111,9 @@ function M.load()
     end
   end
 
-  _cache = on_disk or {}
-  return _cache
+  local favs = on_disk or {}
+  _cache = favs
+  return favs
 end
 
 ---@private
@@ -120,15 +122,16 @@ end
 ---rewritten. A file that is gone or unreadable changes nothing, the memory is the better copy then.
 ---@return FavoriteRepo[]
 local function _refresh()
-  if not _cache then M.load() end
+  local favs = _cache or M.load()
   local on_disk = read_disk(get_favorites_path())
   if on_disk then
     for _, change in ipairs(_pending) do
       on_disk = change(on_disk)
     end
-    _cache = on_disk
+    favs = on_disk
+    _cache = favs
   end
-  return _cache
+  return favs
 end
 
 ---@private

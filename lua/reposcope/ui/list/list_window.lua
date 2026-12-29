@@ -254,7 +254,7 @@ function M.mark_favorites()
     local owner, name = resolve_row(lines[i], i)
     local repo = items[i]
     local own = repo and repo.name == name and repo.owner and repo.owner.login == owner
-    if owner and is_favorite(owner, name, own and source.of(repo) or nil) then
+    if owner and name and is_favorite(owner, name, own and source.of(repo) or nil) then
       nvim_buf_set_extmark(buf, FAVORITE_NS, i - 1, 0, {
         virt_text = { { mark, "ReposcopeFavorite" } },
         virt_text_pos = "inline",
