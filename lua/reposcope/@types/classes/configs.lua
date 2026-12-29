@@ -6,6 +6,13 @@
 ---@field std_dir string Directory to clone repositories into
 ---@field type string Tool used for cloning (e.g. 'curl', 'wget')
 
+---@class WindowOptions
+---@brief Look of one window
+---@field border string|table Any border `nvim_open_win` takes: a style name or a list of border pieces
+
+---@class PartialWindowOptions
+---@field border? string|table
+
 ---@class ConfigOptions
 ---@brief All configurable options accepted by `reposcope.setup()`
 ---@field prompt_fields PromptField[] Default fields shown in the prompt UI
@@ -29,6 +36,8 @@
 ---@field notify_messages boolean Also record popup notifications in `:messages` (without displaying them there)
 ---@field readme_precache_count number After a search, pre-cache READMEs for this many top results (0 disables)
 ---@field favorite_mark string Shown in front of a favorited row of the list; "" hides it
+---@field readme_viewer WindowOptions The README viewer (default border "single")
+---@field stats WindowOptions The `:Reposcope stats` window (default border "rounded")
 
 ---@class ReposcopeConfigModule
 ---@brief Structure exposed to the outside and used during `setup()`
@@ -64,3 +73,5 @@
 ---@field notify_messages? boolean
 ---@field readme_precache_count? number
 ---@field favorite_mark? string
+---@field readme_viewer? PartialWindowOptions
+---@field stats? PartialWindowOptions

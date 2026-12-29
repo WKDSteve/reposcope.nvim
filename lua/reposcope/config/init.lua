@@ -112,6 +112,26 @@ local function sanitize_opts(opts, ref, path, unknown)
 end
 
 ---@private
+---True for a border of the shape `nvim_open_win` takes: a style name this Neovim knows (it completes them for
+---'winborder', "bold" is newer than the others), or a list of 1, 2, 4 or 8 pieces, each a character or
+---`{ char, hl_group }`. What the characters are is left to `nvim_open_win`.
+---@param v any
+---@return boolean
+local function is_border(v)
+  if type(v) == "string" then
+    return v == ""
+      or vim.list_contains({ "none", "single", "double", "rounded", "solid", "shadow" }, v)
+      or vim.list_contains(vim.fn.getcompletion("set winborder=", "cmdline"), v)
+  end
+  if type(v) ~= "table" or not is_list(v) or not vim.list_contains({ 1, 2, 4, 8 }, #v) then return false end
+  for _, piece in ipairs(v) do
+    local char = type(piece) == "table" and piece[1] or piece
+    if type(char) ~= "string" then return false end
+  end
+  return true
+end
+
+---@private
 ---Expected Lua type of the scalar options that code reads without a guard.
 ---`readme_precache_count` and `log_max` are left out on purpose: `:checkhealth`
 ---reports a wrong type there itself.
@@ -127,6 +147,8 @@ local OPTION_TYPES = {
   notify_messages = "boolean",
   prompt_prefix_symbol = "string",
   keymap_opts = "table",
+  readme_viewer = "table",
+  stats = "table",
 }
 
 ---@private
@@ -149,6 +171,17 @@ local function validate_option_types(clean)
     if type(value) ~= "boolean" then
       wrong[#wrong + 1] = ("keymap_opts.%s (expected boolean, got %s)"):format(name, type(value))
       clean.keymap_opts[name] = nil
+    end
+  end
+  -- `nvim_open_win` raises on a border it does not know, and the window would not open.
+  for _, name in ipairs({ "readme_viewer", "stats" }) do
+    local group = clean[name]
+    if group and group.border ~= nil and not is_border(group.border) then
+      wrong[#wrong + 1] = ("%s.border (expected a border style name or a list of 1, 2, 4 or 8 border pieces, got %s)"):format(
+        name,
+        vim.inspect(group.border)
+      )
+      group.border = nil
     end
   end
   -- The one layout the UI builds. Anything else -- the alias once named "horizontal", "vertical" and "float",

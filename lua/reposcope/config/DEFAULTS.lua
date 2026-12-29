@@ -70,6 +70,14 @@ local defaults = {
   favorite_mark = "\u{2605} ", -- Shown in front of a favorited row of the list (drawn, not part of the row's text); "" hides it
   prompt_prefix_symbol = " " .. "\u{f002}" .. " ", -- Symbol shown in the `prefix` field; needs a Nerd Font. Set e.g. "> " for plain terminals
 
+  -- Borders: any border `nvim_open_win` takes, a style name or a list of pieces; "none" draws none (and no title)
+  readme_viewer = {
+    border = "single", -- Border of the README viewer (`prompt_keymaps.open_viewer`)
+  },
+  stats = {
+    border = "rounded", -- Border of the `:Reposcope stats` window
+  },
+
   -- Only change the following values in your setup({}) if you fully understand the impact; incorrect values may cause incomplete data or plugin crashes.
   metrics = false,
   log_max = 1000, -- Controls the size of the log file

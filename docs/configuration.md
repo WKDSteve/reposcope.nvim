@@ -91,6 +91,8 @@ typed as `ConfigOptions` in
 | `prompt_prefix_symbol` | `string` | a Nerd Font glyph | Symbol shown in the `prefix` field; e.g. `"> "` for terminals without an icon font |
 | `clone.std_dir` | `string` | `$REPOS_DIR` or `"~/temp"` | Folder proposed when cloning a repository (`<C-c>`); the home folder is proposed when it does not exist |
 | `clone.type` | `string` | `""` (→ `git`) | Tool used to perform the clone: `""`/`"git"`, `"gh"`, `"wget"`, or `"curl"` (the latter two pull a `.zip`). `gh` clones from GitHub only; GitLab and Codeberg repositories are cloned with `git` then |
+| `readme_viewer.border` | `string\|table` | `"single"` | Border of the README viewer; see [Borders](#borders) |
+| `stats.border` | `string\|table` | `"rounded"` | Border of the `:Reposcope stats` window; see [Borders](#borders) |
 | `metrics` | `boolean` | `false` | Enable internal request logging and performance tracking; see [troubleshooting.md](troubleshooting.md) |
 | `log_max` | `number` | `1000` | Cap on the request log's size, in entries |
 | `notify_messages` | `boolean` | `true` | Reposcope's notifications are popups; with this on they are also written to `:messages` without showing there. Set `false` if a message UI such as noice.nvim would display that write again; see [troubleshooting.md](troubleshooting.md#messages) |
@@ -103,6 +105,25 @@ typed as `ConfigOptions` in
 > `provider = "gitlab"` or `provider = "codeberg"`, every non-empty prompt
 > field is joined into one plain search string instead of being applied as a
 > scoped filter.
+
+---
+
+## Borders
+
+`readme_viewer.border` and `stats.border` take what `nvim_open_win` takes: a
+style name (`"none"`, `"single"`, `"double"`, `"rounded"`, `"solid"`,
+`"shadow"`, and `"bold"` where Neovim knows it) or a list of 1, 2, 4 or 8 border
+pieces, see `:help nvim_open_win()`. `"none"` also drops the title of the
+viewer. `setup()` reports anything else and keeps the default. To follow
+Neovim's own setting, pass a style name from there:
+`border = vim.o.winborder` (empty, its default, means no border).
+
+```lua
+require("reposcope").setup({
+  readme_viewer = { border = "rounded" },
+  stats = { border = "none" },
+})
+```
 
 ---
 
