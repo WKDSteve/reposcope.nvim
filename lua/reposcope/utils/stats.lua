@@ -95,7 +95,7 @@ function M.show_stats()
     row = math.floor((vim.o.lines - height) / 2),
     col = math.floor((vim.o.columns - width) / 2),
     style = "minimal",
-    border = window.border("rounded"),
+    border = get_option("stats").border or window.border("rounded"),
   })
 
   vim.bo[stats_state.buf].modifiable = false

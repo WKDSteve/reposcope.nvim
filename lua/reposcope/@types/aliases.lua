@@ -34,6 +34,8 @@
 ---| "log_max"
 ---| "notify_messages"
 ---| "readme_precache_count"
+---| "readme_viewer"
+---| "stats"
 
 ---@alias PromptField # The field key (e.g. "keywords", "owner")
 ---| "prefix"

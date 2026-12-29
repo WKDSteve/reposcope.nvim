@@ -8,6 +8,7 @@ return function(H)
   local config = require("reposcope.config")
   local stats = require("reposcope.utils.stats")
   local saved = config.options.metrics
+  local saved_stats = config.options.stats
 
   local function shown()
     stats.show_stats()
@@ -45,8 +46,30 @@ return function(H)
       vim.o.winborder = winborder
       H.eq(table.concat(seen, " "), "╭ ╔", "the border is ours until 'winborder' is set")
     end
+
+    local function border_with(opts)
+      if opts then config.options.stats = opts end
+      stats.show_stats()
+      local border = vim.api.nvim_win_get_config(0).border
+      stats.close_stats()
+      return border
+    end
+    H.eq(border_with()[1], "╭", "the border is rounded by default")
+    H.eq(border_with({ border = "double" })[1], "╔", "stats.border picks another")
+    H.eq(border_with({ border = { "x" } })[1], "x", "or its own characters")
+    local none = border_with({ border = "none" })
+    H.ok(none == nil or none == "none", "or none")
+    if vim.fn.exists("&winborder") == 1 then
+      local winborder = vim.o.winborder
+      vim.o.winborder = "double"
+      local single, empty = border_with({ border = "single" }), border_with({ border = "" })
+      vim.o.winborder = winborder
+      H.eq(single[1], "┌", "stats.border wins over 'winborder'")
+      H.ok(empty == nil or empty == "none", "an empty one too")
+    end
   end)
 
   config.options.metrics = saved
+  config.options.stats = saved_stats
   if not ok then error(err, 0) end
 end

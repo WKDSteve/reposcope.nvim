@@ -191,6 +191,37 @@ return function(H)
     end
   )
 
+  -- The border: readme_viewer.border, also against 'winborder'; unset, it is single.
+  with_action({ selected = REPO, content = "# Telescope" }, "reposcope.ui.actions.readme_viewer", function(viewer)
+    local options = require("reposcope.config").options
+    local saved = options.readme_viewer
+    ui_state.set_closed(false)
+    local function border_with(opts)
+      if opts then options.readme_viewer = opts end
+      viewer.open_viewer()
+      local border = vim.api.nvim_win_get_config(ui_state.windows.readme_viewer).border
+      viewer.close_viewer()
+      return border
+    end
+    local ok, err = pcall(function()
+      H.eq(border_with()[1], "┌", "the viewer has the single border by default")
+      H.eq(border_with({ border = "double" })[1], "╔", "readme_viewer.border picks another")
+      H.eq(border_with({ border = { "x" } })[1], "x", "or its own characters")
+      local none = border_with({ border = "none" })
+      H.ok(none == nil or none == "none", "or none")
+      if vim.fn.exists("&winborder") == 1 then
+        local winborder = vim.o.winborder
+        vim.o.winborder = "double"
+        local rounded, empty = border_with({ border = "rounded" }), border_with({ border = "" })
+        vim.o.winborder = winborder
+        H.eq(rounded[1], "╭", "readme_viewer.border wins over 'winborder'")
+        H.ok(empty == nil or empty == "none", "an empty one too")
+      end
+    end)
+    options.readme_viewer = saved
+    if not ok then error(err, 0) end
+  end)
+
   with_action(
     { selected = REPO, content = "# Telescope\n\nFind files" },
     "reposcope.ui.actions.readme_viewer",

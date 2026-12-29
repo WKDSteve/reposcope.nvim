@@ -116,6 +116,58 @@ return function(H)
     if not ok_layout then error(err_layout, 0) end
   end
 
+  -- readme_viewer.border and stats.border take what nvim_open_win takes; anything else is reported and dropped.
+  do
+    local debug = require("reposcope.utils.debug")
+    local real_notify, said = debug.notify, {}
+    debug.notify = function(msg) said[#said + 1] = msg end
+    local ok_border, err_border = pcall(function()
+      for _, name in ipairs({ "readme_viewer", "stats" }) do
+        config.setup({})
+        H.eq(config.get_option(name).border, nil, name .. ".border has no default: 'winborder' decides")
+        local pieces = { { "+", "Special" }, "-", "+", "|" }
+        for _, border in ipairs({ "none", "", "double", "shadow", { "x" }, { "" }, { "a", "" }, pieces }) do
+          said = {}
+          config.setup({ [name] = { border = border } })
+          H.eq(#said, 0, name .. ".border takes " .. vim.inspect(border))
+          H.ok(vim.deep_equal(config.get_option(name).border, border), "and keeps it")
+        end
+        local wrong = {
+          "nope",
+          1,
+          false,
+          {},
+          { "a", "b", "c" },
+          { 1 },
+          { { 1 } },
+          { a = "x" },
+          { "ab" },
+          { "a", "漢" },
+          { { "x", "H", "y" } },
+          { {} },
+          { { "x", true } },
+          { "", "a" },
+        }
+        for _, border in ipairs(wrong) do
+          said = {}
+          config.setup({ [name] = { border = border } })
+          H.contains(said[1], name .. ".border (expected a border", vim.inspect(border) .. " is reported")
+          H.eq(config.get_option(name).border, nil, "and it counts as unset")
+        end
+        said = {}
+        config.setup({ [name] = { bordr = "double" } })
+        H.contains(said[1], name .. ".bordr", "a typo in the group is reported")
+        said = {}
+        config.setup({ [name] = "double" })
+        H.contains(said[1], name .. " (expected table, got string)", "a non-table is reported")
+        H.eq(config.get_option(name).border, nil, "and the group is still a table, without a border")
+      end
+    end)
+    debug.notify = real_notify
+    config.setup({})
+    if not ok_border then error(err_border, 0) end
+  end
+
   -- keymap_opts takes silent, noremap and nowait: nowait reaches the two global mappings, anything else is
   -- dropped and setup() names it together with the three it does take.
   do
