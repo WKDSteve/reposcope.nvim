@@ -7,7 +7,7 @@
 | The preview stays empty | The repository has no README at the expected path, or the API request failed. `:Reposcope stats` shows whether the fetch was attempted |
 | `gh`-backed requests fail | `gh` has neither a configured token nor a login of its own. Set `github_token` or run `gh auth login` — see [`authentication.md`](authentication.md) |
 | A README looks out of date after fast scrolling | The fetch was debounced, not the cache stale. `:Reposcope skipped-readmes` prints the count |
-| A clone is refused with "already exists" although nothing was cloned | Neovim was killed during a `curl`/`wget` download and left an empty `<repo>.zip`. Delete that file and clone again |
+| A clone is refused with "already exists" although nothing was cloned | Neovim was killed during a `curl`/`wget` download and left an empty `<repo>.zip`; the message says so and names the file. If no other download is running, delete it and clone again |
 | A repository never leaves `diverged` in gitsuite.nvim's `:Git dashboard` | `pull --ff-only` refuses to rewrite local history. That one needs manual attention |
 | Something is missing from the environment | `:checkhealth reposcope` — see [health.md](health.md) for what each line means |
 

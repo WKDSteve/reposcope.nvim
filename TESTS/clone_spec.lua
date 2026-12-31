@@ -586,7 +586,20 @@ return function(H)
           executor.execute({ "wget", "-O", target .. ".zip", "u" }, "uuid", "z", "u", target)
           H.eq(#env.spawned, 0, "an archive that exists is not downloaded over")
           H.contains(table.concat(env.notes, "\n"), "already exists", "and the user is told")
+          H.falsy(table.concat(env.notes, "\n"):find("empty", 1, true), "and not that it is empty")
           H.eq(H.read(target .. ".zip"), "mine", "it keeps its content")
+        end)
+
+        -- An empty one was left by a killed Neovim, or belongs to a download that has just begun elsewhere.
+        vim.fn.writefile({}, target .. ".zip")
+        with_executor(false, "404", function(executor, env)
+          executor.execute({ "curl", "-o", target .. ".zip", "u" }, "uuid", "z", "u", target)
+          local said = table.concat(env.notes, "\n")
+          H.eq(#env.spawned, 0, "an empty archive is not downloaded over either")
+          H.contains(said, target .. ".zip already exists and is empty", "the user is told which file it is")
+          H.contains(said, "interrupted download", "where it probably comes from")
+          H.contains(said, "delete this file", "and what to do")
+          H.ok(vim.uv.fs_stat(target .. ".zip"), "it is not removed")
         end)
 
         -- wget leaves an empty file behind a 404, curl a torn one behind a lost connection.

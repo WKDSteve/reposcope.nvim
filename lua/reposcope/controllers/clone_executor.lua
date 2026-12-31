@@ -20,6 +20,18 @@ local safe_execute_shell_async = require("reposcope.utils.protection").safe_exec
 ---whose numbers differ only there read as equal (NTFS numbers are often that large).
 local EXACT_BELOW = 2 ^ 53
 
+---Why an archive that exists is not downloaded over. An empty one is what a killed Neovim leaves behind, but also what
+---a download another Neovim has just started looks like: it is named for the user to delete, never removed here.
+---@param path string
+---@return string
+local function exists(path)
+  local stat = vim.uv.fs_lstat(path)
+  if not (stat and stat.type == "file" and stat.size == 0) then return path .. " already exists" end
+  return path
+    .. " already exists and is empty, probably left by an interrupted download."
+    .. " If no download is running, delete this file and clone again"
+end
+
 ---Makes the empty file the archive goes into: curl and wget fill a file that exists in place. "Exclusive" is what
 ---keeps a file of the user's, also one another Neovim is downloading: it is refused here, and never ours to remove.
 ---The descriptor stays open for `remove_mine` and is the caller's to close.
@@ -28,9 +40,7 @@ local EXACT_BELOW = 2 ^ 53
 ---@return integer|string fd_or_err The descriptor, or why there is none
 local function reserve(path)
   local fd, err, code = vim.uv.fs_open(path, "wx", 438) -- 0666, the umask applies
-  if not fd then
-    return nil, code == "EEXIST" and (path .. " already exists") or ("cannot write " .. path .. " (" .. err .. ")")
-  end
+  if not fd then return nil, code == "EEXIST" and exists(path) or ("cannot write " .. path .. " (" .. err .. ")") end
   local stat, stat_err = vim.uv.fs_fstat(fd)
   if not stat then
     vim.uv.fs_close(fd)
