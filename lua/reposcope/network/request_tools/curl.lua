@@ -28,6 +28,7 @@ local hrtime = vim.uv.hrtime
 -- Async spawn+capture (delegates the pipe/timer/handle bookkeeping)
 local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
 local curl_secrets = require("lib.nvim.net.curl")
+local redact = require("reposcope.controllers.clone_failure").redact
 -- Utilities and Debugging
 local notify = require("reposcope.utils.debug").notify
 local metrics = require("reposcope.utils.metrics")
@@ -50,20 +51,73 @@ local function split_status(stdout)
   return stdout:sub(1, -5), tonumber(status)
 end
 
+-- How much of the text of a server is shown: characters of one text, entries of `errors`.
+local MAX_REASON = 200
+local MAX_ERRORS = 3
+
 ---@private
----"HTTP 403: API rate limit exceeded", with the reason only when the body is the JSON error of a forge;
+---A text of the server as one short line, nil when it is no text. What was sent as a credential is taken out, should
+---the server repeat it.
+---@param value any
+---@param secrets string[]
+---@return string|nil
+local function one_line(value, secrets)
+  if type(value) ~= "string" then return nil end
+  for _, secret in ipairs(secrets) do
+    value = value:gsub(vim.pesc(secret), "<redacted>")
+  end
+  -- \194[\128-\159]: the control characters above ASCII, in UTF-8
+  local text = vim.trim((redact(value):gsub("\194[\128-\159]", " "):gsub("[%s%c]+", " ")))
+  return text ~= "" and vim.fn.strcharpart(text, 0, MAX_REASON) or nil
+end
+
+---@private
+---What `errors` adds to a message that says only "Validation Failed": GitHub sends objects with a `message`, or with
+---no more than `resource`, `field` and `code`; others send plain texts.
+---@param errors any
+---@param secrets string[]
+---@return string|nil
+local function error_details(errors, secrets)
+  if type(errors) ~= "table" then return nil end
+  local details = {}
+  for i = 1, MAX_ERRORS do
+    local entry = errors[i]
+    local detail
+    if type(entry) == "table" then
+      detail = one_line(entry.message, secrets)
+      if not detail then
+        local parts = {}
+        for _, key in ipairs({ "resource", "field", "code" }) do
+          parts[#parts + 1] = one_line(entry[key], secrets)
+        end
+        detail = #parts > 0 and table.concat(parts, " ") or nil
+      end
+    else
+      detail = one_line(entry, secrets)
+    end
+    details[#details + 1] = detail
+  end
+  return #details > 0 and vim.fn.strcharpart(table.concat(details, "; "), 0, MAX_REASON) or nil
+end
+
+---@private
+---"HTTP 422: Validation Failed: Search q invalid", with the reason only when the body is the JSON error of a forge;
 ---a status below 400 is a redirect.
 ---@param status integer
 ---@param body string
+---@param secrets string[] What was sent as a credential
 ---@return string
-local function http_error(status, body)
+local function http_error(status, body, secrets)
   local text = "HTTP " .. status
   -- Said without the address: a login page's can carry a session or a return path.
   if status < 400 then return text .. ": redirected, not followed" end
   local ok, decoded = pcall(vim.json.decode, body)
-  local reason = ok and type(decoded) == "table" and (decoded.message or decoded.error) or nil
-  if type(reason) ~= "string" or reason == "" then return text end
-  return text .. ": " .. vim.fn.strcharpart(reason:gsub("[%s%c]+", " "), 0, 200)
+  if not ok or type(decoded) ~= "table" then return text end
+  local reason = one_line(decoded.message, secrets) or one_line(decoded.error, secrets)
+  local details = error_details(decoded.errors, secrets)
+  if reason then text = text .. ": " .. reason end
+  if details and details ~= reason then text = text .. ": " .. details end
+  return text
 end
 
 ---Issues a CURL request asynchronously and returns the response via callback
@@ -85,11 +139,13 @@ function M.request(method, url, callback, headers, debug, context, uuid)
   -- on the machine (`ps`, Win32_Process), so an `-H "Authorization: …"` there
   -- is public for the lifetime of the request.
   local args = { "-s", "-X", method, "--max-filesize", tostring(DEFAULT_MAX_BYTES), "--write-out", STATUS_LINE, url }
-  local config, redacted = {}, {}
+  local config, redacted, secrets = {}, {}, {}
   for k, v in pairs(headers or {}) do
     if curl_secrets.is_secret_header(k) then
       config[#config + 1] = "header = " .. curl_secrets.config_quote(k .. ": " .. v)
       redacted[#redacted + 1] = "-H " .. k .. ": <redacted>"
+      -- the token alone, without the "Bearer" before it
+      secrets[#secrets + 1] = v:match("(%S+)%s*$")
     else
       table.insert(args, "-H")
       table.insert(args, k .. ": " .. v)
@@ -136,7 +192,7 @@ function M.request(method, url, callback, headers, debug, context, uuid)
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, status, "HTTP " .. status, url)
       end
-      callback(nil, "curl request failed (" .. http_error(status, body) .. ")")
+      callback(nil, "curl request failed (" .. http_error(status, body, secrets) .. ")")
     elseif not succeeded then
       if metrics.record_metrics() then
         metrics.increase_failed(safe_uuid, url, "curl", safe_context, duration, result.code, "curl error", url)

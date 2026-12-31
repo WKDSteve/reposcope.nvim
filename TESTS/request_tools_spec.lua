@@ -236,7 +236,7 @@ return function(H)
   do
     ---@return table got what the callback was given
     ---@return table metric the one recorded entry
-    local function answer(stdout, code)
+    local function answer(stdout, code, headers)
       local _, spawn = spawn_recorder({ ok = code == 0, code = code, stdout = stdout, stderr = "", timed_out = false })
       local metric_calls, metrics = metrics_recorder(true)
       local _, env = env_recorder()
@@ -249,7 +249,8 @@ return function(H)
         require("reposcope.network.request_tools.curl").request(
           "GET",
           "https://x",
-          function(body, err) got = { body = body, err = err } end
+          function(body, err) got = { body = body, err = err } end,
+          headers
         )
       end)
       return got, metric_calls[1]
@@ -269,6 +270,34 @@ return function(H)
     got, metric = answer('{"message":"API rate limit\\nexceeded","documentation_url":"x"}\n403', 0)
     H.eq(got.err, "curl request failed (HTTP 403: API rate limit exceeded)", "a forge's own reason is passed on")
     H.eq(metric.err, "HTTP 403", "the log keeps to the status: the reason can name the user's address")
+
+    -- "Validation Failed" alone says nothing: the reason is in `errors`, whose shape is the server's.
+    ---@param errors any
+    ---@param headers? table<string, string>
+    local function refused(errors, headers)
+      local json = vim.json.encode({ message = "Validation Failed", errors = errors })
+      local refusal, logged = answer(json .. "\n422", 0, headers)
+      H.eq(logged.err, "HTTP 422", "the log keeps to the status here too")
+      return refusal.err:match("^curl request failed %(HTTP 422: Validation Failed(.*)%)$")
+    end
+    local invalid = { resource = "Search", field = "q", code = "invalid" }
+    H.eq(refused({ invalid }), ": Search q invalid", "an entry without a message")
+    invalid.message = "The search\n\27[31m is\194\155 too long"
+    H.eq(refused({ invalid }), ": The search [31m is too long", "its message, without control characters")
+    H.eq(refused({ "a", { message = "b" } }), ": a; b", "plain texts, several entries")
+    H.eq(refused({ "1", "2", "3", "4" }), ": 1; 2; 3", "no more than three")
+    H.eq(refused({ ("ä"):rep(500), "b" }), ": " .. ("ä"):rep(200), "cut by characters")
+    local odd_shapes =
+      { 5, "text", vim.NIL, {}, { 7, true, vim.NIL }, { { message = { "x" }, code = 3 } }, { q = "x" } }
+    for _, odd in ipairs(odd_shapes) do
+      H.eq(refused(odd), "", "another shape adds nothing: " .. vim.inspect(odd))
+    end
+    H.eq(
+      refused({ "bad s3cret-t%ken at https://u:pw@x/y?sig=1" }, { Authorization = "Bearer s3cret-t%ken" }),
+      ": bad <redacted> at https://x/y?...",
+      "no credential, should the server repeat it"
+    )
+    H.eq(answer('{"errors":["no"]}\n422', 0).err, "curl request failed (HTTP 422: no)", "`errors` without a message")
 
     H.eq(answer('{"message":{"base":["x"]}}\n400', 0).err, "curl request failed (HTTP 400)", "a reason that is no text")
     for _, status in ipairs({ "300", "302", "399" }) do
